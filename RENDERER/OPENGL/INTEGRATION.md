@@ -52,6 +52,65 @@ about 31.6 MiB; depth storage and temporary readback buffers require more.
 The indexed output is about 7.9 MiB. Actual 4K support depends on the GPU and
 driver and has not yet been runtime-tested.
 
+## Video file export
+
+`VideoExporter` streams top-down RGBA frames to an FFmpeg process. Build it
+with the renderer CMake project; FFmpeg itself is a separate runtime dependency
+and must be installed or packaged by the application.
+
+Supported output profiles:
+
+- MP4: H.264 (`libx264`), YUV 4:2:0, fast-start metadata.
+- WebM: VP9 (`libvpx-vp9`).
+- MKV: H.264 in Matroska.
+- MOV: H.264 in QuickTime.
+- AVI: Motion JPEG.
+- GIF: 15 fps animated GIF.
+
+The selected FFmpeg build must include the relevant encoder (notably
+`libx264` and/or `libvpx-vp9`). The exporter currently creates video-only
+files; it does not mux the movie's audio track. MP4/MOV/MKV/AVI profiles require
+even frame dimensions for 4:2:0 encoding. The exporter accepts RGBA frames with
+an explicit row stride, so padded frame buffers are supported.
+
+Example:
+
+```cpp
+#include "VideoExporter.h"
+
+reborn::VideoExporter exporter;
+reborn::VideoExportSettings settings;
+settings.outputPath = "C:/Movies/MyMovie.mp4";
+settings.width = 3840;
+settings.height = 2160;
+settings.framesPerSecond = 30;
+settings.format = reborn::VideoFormat::Mp4;
+settings.quality = 18;
+
+std::string error;
+if (!exporter.Begin(settings, &error)) {
+    // Show error to the user.
+}
+
+// For each movie frame, render RGBA and submit it in timeline order:
+// exporter.WriteFrame(rgba.data(), 3840, 2160, 3840u * 4u, &error);
+
+if (!exporter.Finish(&error)) {
+    // Report the encoder failure.
+}
+```
+
+Call `Cancel()` to abort an export. The FFmpeg executable path can be
+overridden with `settings.ffmpegPath`. The current implementation launches
+FFmpeg on Windows; other platforms compile a clear unsupported-platform stub.
+
+This is a renderer-side encoding component, not yet connected to the legacy
+movie timeline, audio playback, or an in-app file-save dialog. It therefore
+does not yet make MP4/WebM export available from the original application's
+user interface. 4K encoding is possible when the renderer, memory, and selected
+FFmpeg encoder support the requested dimensions; it has not yet been
+end-to-end tested with a complete movie.
+
 ## Application integration status
 
 This is not yet a drop-in replacement for `BWLD::Render()`. The original
