@@ -114,7 +114,14 @@ bool BRenderOpenGLBridge::Initialise(void* nativeWindow) {
         return false;
     }
 
-    if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(wglGetProcAddress))) {
+    if (!gladLoadGLLoader([](const char* name) -> void* {
+        void* address = reinterpret_cast<void*>(wglGetProcAddress(name));
+        if (!address) {
+            HMODULE module = GetModuleHandleA("opengl32.dll");
+            address = reinterpret_cast<void*>(GetProcAddress(module, name));
+        }
+        return address;
+    })) {
         wglMakeCurrent(nullptr, nullptr);
         wglDeleteContext(context);
         ReleaseDC(window, dc);
@@ -189,6 +196,24 @@ bool BRenderOpenGLBridge::ResizeFramebuffer(int width, int height) {
     return complete;
 }
 
+bool BRenderOpenGLBridge::RenderBRenderWorld(
+    const br_actor* sceneRoot,
+    const br_actor* cameraActor,
+    const br_camera* camera,
+    int width,
+    int height,
+    const Lighting& lighting,
+    std::vector<std::uint8_t>& rgbaTopDown) {
+    if (width <= 0 || height <= 0) return false;
+    std::array<float, 16> viewProjection{};
+    const float aspect = static_cast<float>(width) / static_cast<float>(height);
+    if (!BRenderCameraViewProjection(sceneRoot, cameraActor, camera,
+                                     aspect, viewProjection))
+        return false;
+    return RenderScene(sceneRoot, viewProjection, width, height,
+                       lighting, rgbaTopDown);
+}
+
 bool BRenderOpenGLBridge::RenderScene(
     const br_actor* sceneRoot,
     const std::array<float, 16>& viewProjection,
@@ -253,6 +278,8 @@ BRenderOpenGLBridge::BRenderOpenGLBridge() = default;
 BRenderOpenGLBridge::~BRenderOpenGLBridge() = default;
 bool BRenderOpenGLBridge::Initialise(void*) { return false; }
 void BRenderOpenGLBridge::Shutdown() {}
+bool BRenderOpenGLBridge::RenderBRenderWorld(const br_actor*, const br_actor*,
+    const br_camera*, int, int, const Lighting&, std::vector<std::uint8_t>&) { return false; }
 bool BRenderOpenGLBridge::RenderScene(const br_actor*,
     const std::array<float, 16>&, int, int, const Lighting&,
     std::vector<std::uint8_t>&) { return false; }

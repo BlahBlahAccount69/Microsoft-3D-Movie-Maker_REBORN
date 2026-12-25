@@ -19,6 +19,13 @@ public:
 
     bool Initialise(void* nativeWindow);
     void Shutdown();
+    bool RenderBRenderWorld(const br_actor* sceneRoot,
+                            const br_actor* cameraActor,
+                            const br_camera* camera,
+                            int width,
+                            int height,
+                            const Lighting& lighting,
+                            std::vector<std::uint8_t>& rgbaTopDown);
     bool RenderScene(const br_actor* sceneRoot,
                      const std::array<float, 16>& viewProjection,
                      int width,

@@ -1,6 +1,8 @@
 #include "BRenderMeshAdapter.h"
 
 #include <cstdint>
+#include <cmath>
+#include <utility>
 
 namespace reborn {
 namespace {
@@ -149,6 +151,84 @@ void BRenderMatrix34ToOpenGL(const br_matrix34& source,
     destination[13] = Scalar(source.m[3][1]);
     destination[14] = Scalar(source.m[3][2]);
     destination[15] = 1.0f;
+}
+
+
+bool BRenderCameraViewProjection(const br_actor* sceneRoot,
+                                 const br_actor* cameraActor,
+                                 const br_camera* camera,
+                                 float aspectOverride,
+                                 std::array<float, 16>& output) {
+    if (!sceneRoot || !cameraActor || !camera ||
+        camera->hither_z <= 0 || camera->yon_z <= camera->hither_z)
+        return false;
+
+    br_matrix34 cameraToWorld;
+    br_matrix34 worldToCamera;
+    if (!BrActorToActorMatrix34(&cameraToWorld,
+                                const_cast<br_actor*>(cameraActor),
+                                const_cast<br_actor*>(sceneRoot)))
+        return false;
+    BrMatrix34Inverse(&worldToCamera, &cameraToWorld);
+
+    float view[16];
+    BRenderMatrix34ToOpenGL(worldToCamera, view);
+
+    const float nearPlane = Scalar(camera->hither_z);
+    const float farPlane = Scalar(camera->yon_z);
+    const float aspect = aspectOverride > 0.0f
+        ? aspectOverride
+        : Scalar(camera->aspect);
+    if (nearPlane <= 0.0f || farPlane <= nearPlane || aspect <= 0.0f)
+        return false;
+
+    float projection[16] = {};
+    if (camera->type == BR_CAMERA_PERSPECTIVE_FOV) {
+        const float fov = Scalar(BrAngleToRadian(camera->field_of_view));
+        if (fov <= 0.0f || fov >= 3.14159265f) return false;
+        const float focal = 1.0f / std::tan(fov * 0.5f);
+        projection[0] = focal / aspect;
+        projection[5] = focal;
+        projection[10] = (farPlane + nearPlane) / (farPlane - nearPlane);
+        projection[11] = 1.0f;
+        projection[14] = -(2.0f * farPlane * nearPlane) /
+                         (farPlane - nearPlane);
+    } else if (camera->type == BR_CAMERA_PERSPECTIVE_WHD) {
+        const float width = Scalar(camera->width);
+        const float height = Scalar(camera->height);
+        const float distance = Scalar(camera->distance);
+        if (width <= 0.0f || height <= 0.0f || distance <= 0.0f)
+            return false;
+        projection[0] = (2.0f * distance) / width;
+        projection[5] = (2.0f * distance) / height;
+        projection[10] = (farPlane + nearPlane) / (farPlane - nearPlane);
+        projection[11] = 1.0f;
+        projection[14] = -(2.0f * farPlane * nearPlane) /
+                         (farPlane - nearPlane);
+    } else if (camera->type == BR_CAMERA_PARALLEL) {
+        const float width = Scalar(camera->width);
+        const float height = Scalar(camera->height);
+        if (width <= 0.0f || height <= 0.0f) return false;
+        projection[0] = 2.0f / width;
+        projection[5] = 2.0f / height;
+        projection[10] = 2.0f / (farPlane - nearPlane);
+        projection[14] = -(farPlane + nearPlane) /
+                         (farPlane - nearPlane);
+        projection[15] = 1.0f;
+    } else {
+        return false;
+    }
+
+    // Column-major multiplication: projection * view.
+    for (int column = 0; column < 4; ++column) {
+        for (int row = 0; row < 4; ++row) {
+            float value = 0.0f;
+            for (int k = 0; k < 4; ++k)
+                value += projection[k * 4 + row] * view[column * 4 + k];
+            output[column * 4 + row] = value;
+        }
+    }
+    return true;
 }
 
 bool CollectBRenderScene(const br_actor* sceneRoot,

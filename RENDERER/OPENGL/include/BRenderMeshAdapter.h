@@ -23,6 +23,13 @@ struct BRenderSceneMesh {
 bool CollectBRenderScene(const br_actor* sceneRoot,
                          std::vector<BRenderSceneMesh>& output);
 
+// Builds an OpenGL view-projection matrix from a BRender camera actor.
+bool BRenderCameraViewProjection(const br_actor* sceneRoot,
+                                 const br_actor* cameraActor,
+                                 const br_camera* camera,
+                                 float aspectOverride,
+                                 std::array<float, 16>& output);
+
 // Converts one BRender model into the renderer's triangle-list format.
 // Face materials override the actor's inherited material.
 bool BuildMeshFromBRender(const br_model* model,
