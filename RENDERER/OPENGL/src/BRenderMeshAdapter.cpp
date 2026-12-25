@@ -194,8 +194,16 @@ bool BuildMeshFromBRender(const br_model* model,
                 const br_matrix23& mt=material->map_transform;
                 const float mu=u*Scalar(mt.m[0][0])+v*Scalar(mt.m[1][0])+Scalar(mt.m[2][0]);
                 const float mv=u*Scalar(mt.m[0][1])+v*Scalar(mt.m[1][1])+Scalar(mt.m[2][1]);
-                vertex.uv={mu*it->image.width/static_cast<float>(atlasWidth),
-                    (it->y+mv*it->image.height)/static_cast<float>(atlasHeight)};
+                const float cu = std::max(0.0f, std::min(1.0f, mu));
+                const float cv = std::max(0.0f, std::min(1.0f, mv));
+                // Keep samples inside each atlas tile's texel centres so
+                // bilinear filtering cannot bleed into the next material.
+                vertex.uv = {
+                    (0.5f + cu * std::max(0, it->image.width - 1)) /
+                        static_cast<float>(atlasWidth),
+                    (it->y + 0.5f + cv * std::max(0, it->image.height - 1)) /
+                        static_cast<float>(atlasHeight)
+                };
             }
 
             *indices[corner] = static_cast<std::uint32_t>(output.vertices.size());
