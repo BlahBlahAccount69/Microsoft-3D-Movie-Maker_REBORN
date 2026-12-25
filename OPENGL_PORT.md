@@ -41,3 +41,7 @@ application, and the application is not yet switched away from BRender.
 - Preserve the editor's exact recorded route points and event timing.
 - Keep the current BRender path available until the OpenGL path can render
   complete scenes and pass playback/editing regression tests.
+
+### CPU interpolation helper
+
+The engine build now includes `OPENGLMATH.CPP` / `OPENGLMATH.H`. This BRender-independent helper blends previous/current vertex positions and normals, clamps the interpolation factor, and normalises the blended normal for lighting. It does not alter ACTR playback state or scene events. The GLSL vertex shader remains the intended GPU path; this helper provides a deterministic CPU-side equivalent for buffer preparation and tests. It is not yet wired into the live viewport.
