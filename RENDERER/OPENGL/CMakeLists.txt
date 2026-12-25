@@ -25,8 +25,7 @@ endif()
 if(REBORN_BUILD_BRENDER_ADAPTER)
     add_library(reborn_brender_adapter src/BRenderMeshAdapter.cpp)
     target_include_directories(reborn_brender_adapter
-        PUBLIC include
-        PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../BREN/INC)
+        PUBLIC include ${CMAKE_CURRENT_SOURCE_DIR}/../../BREN/INC)
     target_compile_features(reborn_brender_adapter PUBLIC cxx_std_17)
     target_compile_definitions(reborn_brender_adapter PRIVATE BASED_FIXED=1)
     target_link_libraries(reborn_brender_adapter PUBLIC reborn_renderer_core)
