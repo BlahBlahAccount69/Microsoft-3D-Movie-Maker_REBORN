@@ -61,6 +61,20 @@ const wchar_t* Muxer(VideoFormat format) {
     return nullptr;
 }
 
+bool ResolveBundledEncoder(std::wstring& path) {
+    wchar_t executable[MAX_PATH]{};
+    const DWORD length = GetModuleFileNameW(nullptr, executable, MAX_PATH);
+    if (length == 0 || length >= MAX_PATH) return false;
+    std::wstring base(executable, length);
+    const std::size_t slash = base.find_last_of(L"\\\\/");
+    if (slash == std::wstring::npos) return false;
+    base.resize(slash + 1);
+    path = base + L"tools\\\\ffmpeg\\\\bin\\\\ffmpeg.exe";
+    const DWORD attributes = GetFileAttributesW(path.c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES &&
+           !(attributes & FILE_ATTRIBUTE_DIRECTORY);
+}
+
 bool BuildArguments(const VideoExportSettings& s, std::wstring& command) {
     std::wstring ffmpeg, output, preset;
     static const char* allowedPresets[] = {
@@ -70,8 +84,13 @@ bool BuildArguments(const VideoExportSettings& s, std::wstring& command) {
     if (std::find(std::begin(allowedPresets), std::end(allowedPresets),
                   s.preset) == std::end(allowedPresets))
         return false;
-    if (!ToWide(s.ffmpegPath, ffmpeg) || !ToWide(s.outputPath, output) ||
-        !ToWide(s.preset, preset) || ffmpeg.empty() || output.empty())
+    if (s.ffmpegPath.empty()) {
+        if (!ResolveBundledEncoder(ffmpeg)) return false;
+    } else if (!ToWide(s.ffmpegPath, ffmpeg)) {
+        return false;
+    }
+    if (!ToWide(s.outputPath, output) || !ToWide(s.preset, preset) ||
+        ffmpeg.empty() || output.empty())
         return false;
 
     std::wostringstream args;
@@ -144,7 +163,7 @@ bool VideoExporter::Begin(const VideoExportSettings& settings, std::string* erro
 
     std::wstring command;
     if (!BuildArguments(settings, command)) {
-        SetError(error, "Could not build the FFmpeg command line.");
+        SetError(error, "The bundled video encoder is missing or the export settings are invalid.");
         return false;
     }
 
@@ -172,7 +191,7 @@ bool VideoExporter::Begin(const VideoExportSettings& settings, std::string* erro
     if (!created) {
         CloseHandle(parentWrite);
         delete process;
-        SetError(error, "Could not start FFmpeg. Check ffmpegPath and installation.");
+        SetError(error, "The built-in video encoder could not start.");
         return false;
     }
 
