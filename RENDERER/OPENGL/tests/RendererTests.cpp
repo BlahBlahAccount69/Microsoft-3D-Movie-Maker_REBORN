@@ -46,6 +46,11 @@ int main() {
     assert(indexed[0] == 1 && indexed[1] == 2 && indexed[2] == 3);
     assert(indexed[3] == 4 && indexed[4] == 0 && indexed[5] == 0);
 
+    const std::uint8_t existingBackground[] = {2, 2, 2, 2, 2, 2};
+    assert(ConvertRgbaToIndexed(rgba, 3, 2, 12, palette, 5, indexed, 3,
+                                existingBackground, 3));
+    assert(indexed[5] == 2); // A transparent renderer pixel preserves the scene background.
+
     const std::uint8_t paddedRgba[] = {
         255,0,0,255, 0,0,255,255, 99,99,99,99,
         0,255,0,255, 255,255,255,255, 99,99,99,99
