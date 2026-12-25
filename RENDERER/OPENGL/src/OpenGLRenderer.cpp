@@ -110,6 +110,10 @@ bool OpenGLRenderer::Upload(const Mesh& mesh) {
     if (mesh.textureWidth > 0 && mesh.textureHeight > 0 &&
         mesh.textureRgba.size() == static_cast<std::size_t>(mesh.textureWidth) *
                                    static_cast<std::size_t>(mesh.textureHeight) * 4) {
+        GLint maxTextureSize = 0;
+        glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTextureSize);
+        if (mesh.textureWidth > maxTextureSize || mesh.textureHeight > maxTextureSize)
+            return false;
         glGenTextures(1, &_texture);
         glBindTexture(GL_TEXTURE_2D, _texture);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, mesh.textureWidth,
@@ -120,6 +124,11 @@ bool OpenGLRenderer::Upload(const Mesh& mesh) {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
         glGenerateMipmap(GL_TEXTURE_2D);
+        if (glGetError() != GL_NO_ERROR) {
+            glDeleteTextures(1, &_texture);
+            _texture = 0;
+            return false;
+        }
         _hasTexture = true;
     }
     glBindVertexArray(_vao);
