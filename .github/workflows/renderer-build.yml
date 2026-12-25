@@ -1,0 +1,29 @@
+name: Renderer build
+
+on:
+  push:
+    paths:
+      - "RENDERER/OPENGL/**"
+      - "BREN/INC/**"
+      - ".github/workflows/renderer-build.yml"
+  pull_request:
+    paths:
+      - "RENDERER/OPENGL/**"
+      - "BREN/INC/**"
+      - ".github/workflows/renderer-build.yml"
+
+jobs:
+  renderer-core-and-adapter:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: >-
+          cmake -S RENDERER/OPENGL -B build/renderer
+          -DREBORN_BUILD_OPENGL_BACKEND=OFF
+          -DREBORN_BUILD_BRENDER_ADAPTER=ON
+          -DREBORN_BUILD_RENDERER_TESTS=ON
+      - name: Build renderer core and BRender adapter
+        run: cmake --build build/renderer --config Release
+      - name: Run renderer tests
+        run: ctest --test-dir build/renderer -C Release --output-on-failure
