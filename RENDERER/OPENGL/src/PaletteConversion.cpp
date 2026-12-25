@@ -44,6 +44,10 @@ bool ConvertRgbaToIndexed(const std::uint8_t* rgba,
         return false;
 
     const std::size_t rowBytes = static_cast<std::size_t>(width);
+    if (rowBytes > std::numeric_limits<std::size_t>::max() / 4 ||
+        rowBytes > std::numeric_limits<std::size_t>::max() /
+                   static_cast<std::size_t>(height))
+        return false;
     const std::size_t sourceMinimum = rowBytes * 4;
     const std::size_t destinationMinimum = rowBytes;
     if (rgbaStride == 0) rgbaStride = static_cast<int>(sourceMinimum);
@@ -55,6 +59,9 @@ bool ConvertRgbaToIndexed(const std::uint8_t* rgba,
         (backgroundIndices && static_cast<std::size_t>(backgroundStride) < destinationMinimum))
         return false;
 
+    if (static_cast<std::size_t>(indexedStride) >
+        std::numeric_limits<std::size_t>::max() / static_cast<std::size_t>(height))
+        return false;
     const std::size_t outputSize =
         static_cast<std::size_t>(indexedStride) * static_cast<std::size_t>(height);
     indexed.assign(outputSize, 0);
