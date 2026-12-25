@@ -62,6 +62,13 @@ const wchar_t* Muxer(VideoFormat format) {
 
 bool BuildArguments(const VideoExportSettings& s, std::wstring& command) {
     std::wstring ffmpeg, output, preset;
+    static const char* allowedPresets[] = {
+        "ultrafast", "superfast", "veryfast", "faster", "fast",
+        "medium", "slow", "slower", "veryslow"
+    };
+    if (std::find(std::begin(allowedPresets), std::end(allowedPresets),
+                  s.preset) == std::end(allowedPresets))
+        return false;
     if (!ToWide(s.ffmpegPath, ffmpeg) || !ToWide(s.outputPath, output) ||
         !ToWide(s.preset, preset) || ffmpeg.empty() || output.empty())
         return false;
@@ -116,7 +123,8 @@ bool VideoExporter::Begin(const VideoExportSettings& settings, std::string* erro
     if (_writing) { SetError(error, "An export is already running."); return false; }
     if (settings.outputPath.empty() || settings.ffmpegPath.empty() ||
         settings.width <= 0 || settings.height <= 0 ||
-        settings.framesPerSecond <= 0 || settings.framesPerSecond > 240) {
+        settings.framesPerSecond <= 0 || settings.framesPerSecond > 240 ||
+        settings.quality < 0 || settings.quality > 63) {
         SetError(error, "Invalid output path, encoder path, dimensions or frame rate.");
         return false;
     }
