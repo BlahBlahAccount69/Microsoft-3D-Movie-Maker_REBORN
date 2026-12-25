@@ -26,6 +26,7 @@ struct Transform {
 struct Vertex {
     Vec3 position;
     Vec3 normal{0, 1, 0};
+    std::array<float, 2> uv{0, 0};
     std::array<float, 4> colour{1, 1, 1, 1};
 };
 
@@ -36,6 +37,9 @@ struct Triangle {
 struct Mesh {
     std::vector<Vertex> vertices;
     std::vector<Triangle> triangles;
+    int textureWidth = 0;
+    int textureHeight = 0;
+    std::vector<std::uint8_t> textureRgba;
 };
 
 struct Lighting {
@@ -72,6 +76,8 @@ private:
     unsigned int _vao = 0;
     unsigned int _vbo = 0;
     unsigned int _ebo = 0;
+    unsigned int _texture = 0;
+    bool _hasTexture = false;
     int _indexCount = 0;
     bool _initialised = false;
 };
