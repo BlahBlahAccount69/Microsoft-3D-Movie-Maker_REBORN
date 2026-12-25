@@ -52,14 +52,16 @@ bool CollectActor(const br_actor* actor,
         instance.model = model;
 
         br_matrix34 actorToRoot;
-        if (BrActorToActorMatrix34(&actorToRoot,
-                                   const_cast<br_actor*>(actor),
-                                   const_cast<br_actor*>(sceneRoot))) {
-            if (!BuildMeshFromBRender(model, material, instance.mesh))
-                return false;
-            BRenderMatrix34ToOpenGL(actorToRoot, instance.modelMatrix.data());
-            output.push_back(std::move(instance));
-        }
+        BrMatrix34Identity(&actorToRoot);
+        // The actor is already known to be in this tree. The legacy API's
+        // return value is a status byte, so do not treat it as a C++ bool.
+        BrActorToActorMatrix34(&actorToRoot,
+                               const_cast<br_actor*>(actor),
+                               const_cast<br_actor*>(sceneRoot));
+        if (!BuildMeshFromBRender(model, material, instance.mesh))
+            return false;
+        BRenderMatrix34ToOpenGL(actorToRoot, instance.modelMatrix.data());
+        output.push_back(std::move(instance));
     }
 
     for (const br_actor* child = actor->children; child; child = child->next) {
@@ -165,10 +167,10 @@ bool BRenderCameraViewProjection(const br_actor* sceneRoot,
 
     br_matrix34 cameraToWorld;
     br_matrix34 worldToCamera;
-    if (!BrActorToActorMatrix34(&cameraToWorld,
-                                const_cast<br_actor*>(cameraActor),
-                                const_cast<br_actor*>(sceneRoot)))
-        return false;
+    BrMatrix34Identity(&cameraToWorld);
+    BrActorToActorMatrix34(&cameraToWorld,
+                           const_cast<br_actor*>(cameraActor),
+                           const_cast<br_actor*>(sceneRoot));
     BrMatrix34Inverse(&worldToCamera, &cameraToWorld);
 
     float view[16];
