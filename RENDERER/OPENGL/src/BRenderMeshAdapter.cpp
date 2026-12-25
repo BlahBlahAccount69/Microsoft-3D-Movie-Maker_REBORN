@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <cmath>
 #include <utility>
+#include <algorithm>
+#include <limits>
 
 namespace reborn {
 namespace {
@@ -31,6 +33,46 @@ Vec3 VertexNormal(const br_vertex& vertex) {
         Fraction(vertex.n.v[1]),
         Fraction(vertex.n.v[2])
     });
+}
+
+
+struct TextureImage { int width=0; int height=0; std::vector<std::uint8_t> rgba; };
+
+bool ReadTexturePixel(const br_pixelmap* map, int x, int y, std::uint8_t rgba[4]) {
+    if (!map || !map->pixels || x<0 || y<0 || x>=map->width || y>=map->height) return false;
+    const auto* row=static_cast<const std::uint8_t*>(map->pixels)+
+        static_cast<std::ptrdiff_t>(map->base_y+y)*map->row_bytes;
+    const std::uint8_t* p=nullptr;
+    if(map->type==BR_PMT_INDEX_8) {
+        if(!map->map || !map->map->pixels) return false;
+        const int index=row[map->base_x+x]; const br_pixelmap* pal=map->map;
+        const auto* pr=static_cast<const std::uint8_t*>(pal->pixels)+
+            static_cast<std::ptrdiff_t>(pal->base_y)*pal->row_bytes;
+        if(pal->type==BR_PMT_RGB_888) p=pr+(pal->base_x+index)*3;
+        else if(pal->type==BR_PMT_RGBX_888 || pal->type==BR_PMT_RGBA_8888) p=pr+(pal->base_x+index)*4;
+        else return false;
+        rgba[0]=p[0]; rgba[1]=p[1]; rgba[2]=p[2];
+        rgba[3]=(pal->type==BR_PMT_RGBA_8888)?p[3]:255; return true;
+    }
+    if(map->type==BR_PMT_RGB_888) { p=row+(map->base_x+x)*3; rgba[0]=p[0];rgba[1]=p[1];rgba[2]=p[2];rgba[3]=255;return true; }
+    if(map->type==BR_PMT_RGBX_888 || map->type==BR_PMT_RGBA_8888) { p=row+(map->base_x+x)*4;rgba[0]=p[0];rgba[1]=p[1];rgba[2]=p[2];rgba[3]=(map->type==BR_PMT_RGBA_8888)?p[3]:255;return true; }
+    if(map->type==BR_PMT_RGB_565 || map->type==BR_PMT_RGB_555) {
+        p=row+(map->base_x+x)*2; const unsigned value=p[0]|(static_cast<unsigned>(p[1])<<8);
+        if(map->type==BR_PMT_RGB_565) { rgba[0]=((value>>11)&31)*255/31;rgba[1]=((value>>5)&63)*255/63;rgba[2]=(value&31)*255/31; }
+        else { rgba[0]=((value>>10)&31)*255/31;rgba[1]=((value>>5)&31)*255/31;rgba[2]=(value&31)*255/31; }
+        rgba[3]=255;return true;
+    }
+    return false;
+}
+bool DecodeTexture(const br_pixelmap* map, TextureImage& image) {
+    if(!map || !map->pixels || !map->width || !map->height) return false;
+    image.width=map->width; image.height=map->height;
+    image.rgba.resize(static_cast<std::size_t>(image.width)*image.height*4);
+    for(int y=0;y<image.height;++y) for(int x=0;x<image.width;++x) {
+        std::uint8_t pixel[4]; if(!ReadTexturePixel(map,x,y,pixel)) return false;
+        std::copy(pixel,pixel+4,image.rgba.begin()+(static_cast<std::size_t>(y)*image.width+x)*4);
+    }
+    return true;
 }
 
 bool CollectActor(const br_actor* actor,
@@ -85,6 +127,28 @@ bool BuildMeshFromBRender(const br_model* model,
 
     output.vertices.reserve(static_cast<std::size_t>(model->nfaces) * 3);
     output.triangles.reserve(model->nfaces);
+    struct AtlasEntry { const br_pixelmap* map; TextureImage image; int y; };
+    std::vector<AtlasEntry> atlas;
+    int atlasWidth=0, atlasHeight=0;
+    for(std::size_t fi=0;fi<model->nfaces;++fi) {
+        const br_material* mat=model->faces[fi].material?model->faces[fi].material:inheritedMaterial;
+        if(!mat || !mat->colour_map) continue;
+        const br_pixelmap* map=mat->colour_map;
+        if(std::find_if(atlas.begin(),atlas.end(),[map](const AtlasEntry& e){return e.map==map;})!=atlas.end()) continue;
+        AtlasEntry entry{}; entry.map=map;
+        if(!DecodeTexture(map,entry.image)) return false;
+        entry.y=atlasHeight; atlasWidth=std::max(atlasWidth,entry.image.width);
+        if(atlasHeight>std::numeric_limits<int>::max()-entry.image.height) return false;
+        atlasHeight+=entry.image.height; atlas.push_back(std::move(entry));
+    }
+    if(!atlas.empty()) {
+        output.textureWidth=atlasWidth; output.textureHeight=atlasHeight;
+        output.textureRgba.assign(static_cast<std::size_t>(atlasWidth)*atlasHeight*4,255);
+        for(const AtlasEntry& e:atlas) for(int y=0;y<e.image.height;++y)
+            std::copy_n(e.image.rgba.data()+static_cast<std::size_t>(y)*e.image.width*4,
+                static_cast<std::size_t>(e.image.width)*4,
+                output.textureRgba.data()+static_cast<std::size_t>(e.y+y)*atlasWidth*4);
+    }
 
     for (std::size_t faceIndex = 0; faceIndex < model->nfaces; ++faceIndex) {
         const br_face& face = model->faces[faceIndex];
@@ -118,6 +182,16 @@ bool BuildMeshFromBRender(const br_model* model,
                 });
             }
             vertex.colour = colour;
+            if(material && material->colour_map) {
+                const auto it=std::find_if(atlas.begin(),atlas.end(),[material](const AtlasEntry& e){return e.map==material->colour_map;});
+                if(it==atlas.end()) return false;
+                const float u=Scalar(sourceVertex.map.v[0]), v=Scalar(sourceVertex.map.v[1]);
+                const br_matrix23& mt=material->map_transform;
+                const float mu=u*Scalar(mt.m[0][0])+v*Scalar(mt.m[1][0])+Scalar(mt.m[2][0]);
+                const float mv=u*Scalar(mt.m[0][1])+v*Scalar(mt.m[1][1])+Scalar(mt.m[2][1]);
+                vertex.uv={mu*it->image.width/static_cast<float>(atlasWidth),
+                    (it->y+mv*it->image.height)/static_cast<float>(atlasHeight)};
+            }
 
             *indices[corner] = static_cast<std::uint32_t>(output.vertices.size());
             output.vertices.push_back(vertex);
