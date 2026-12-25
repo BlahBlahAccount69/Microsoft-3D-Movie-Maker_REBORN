@@ -37,6 +37,8 @@ public:
                                    const Lighting& lighting,
                                    const Rgb8* palette,
                                    int paletteSize,
+                                   const std::uint8_t* backgroundIndices,
+                                   int backgroundStride,
                                    std::vector<std::uint8_t>& indexedTopDown);
     bool RenderScene(const br_actor* sceneRoot,
                      const std::array<float, 16>& viewProjection,
