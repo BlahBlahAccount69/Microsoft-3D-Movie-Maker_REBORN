@@ -54,19 +54,19 @@ driver and has not yet been runtime-tested.
 
 ## Video file export
 
-\x60VideoExporter\x60 streams top-down RGBA frames to the encoder bundled with the
+`VideoExporter` streams top-down RGBA frames to the encoder bundled with the
 application. End users should not install or configure a separate video tool.
 The application package places the encoder at
-\x60tools/ffmpeg/bin/ffmpeg.exe\x60 beside the application executable; an empty
-\x60VideoExportSettings::ffmpegPath\x60 selects this bundled copy automatically.
+`tools/ffmpeg/bin/ffmpeg.exe` beside the application executable; an empty
+`VideoExportSettings::ffmpegPath` selects this bundled copy automatically.
 
 When preparing a distributable Windows build, run the packaging helper with a
-licensed FFmpeg package directory containing \x60bin/ffmpeg.exe\x60 and its licence
+licensed FFmpeg package directory containing `bin/ffmpeg.exe` and its licence
 notices:
 
-\x60\x60\x60powershell
+```powershell
 .\\tools\\package-video-encoder.ps1 -FfmpegPackageDirectory C:\\Dependencies\\ffmpeg -ApplicationDirectory C:\\Build\\CinemoraReborn
-\x60\x60\x60
+```
 
 The helper copies the executable and accompanying notices into the expected
 application layout. The exact FFmpeg build's redistribution terms must be
@@ -116,9 +116,10 @@ if (!exporter.Finish(&error)) {
 }
 ```
 
-Call `Cancel()` to abort an export. The FFmpeg executable path can be
-overridden with `settings.ffmpegPath`. The current implementation launches
-FFmpeg on Windows; other platforms compile a clear unsupported-platform stub.
+Call `Cancel()` to abort an export. `settings.ffmpegPath` is an optional
+maintainer override; leave it empty for the bundled encoder. The current
+process launcher is Windows-only; other platforms compile an unsupported
+platform stub.
 
 This is still a renderer-side encoding component, not yet connected to the
 legacy movie timeline, audio playback, or an in-app file-save dialog. The
