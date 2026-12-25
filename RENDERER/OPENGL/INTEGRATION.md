@@ -5,67 +5,62 @@ that reads the application's BRender actor tree.
 
 ## Build
 
-The bridge is an optional modern CMake target. It is deliberately separate
-from the original Visual Studio-era makefiles.
+The bridge is an optional modern CMake target. It remains separate from the
+original Visual Studio-era makefiles. On Windows, provide a GLAD CMake package
+and a BRender library built for the same architecture and compatible runtime.
 
-Configure from this directory on Windows with a CMake package for GLAD
-available to \`find_package(glad CONFIG REQUIRED)\`:
-
-\`\`\`powershell
+```powershell
 cmake -S . -B build -DREBORN_BUILD_OPENGL_BACKEND=ON -DREBORN_BUILD_BRENDER_ADAPTER=ON -DREBORN_BUILD_WIN32_BRIDGE=ON -DREBORN_BRENDER_LIBRARY="C:/path/to/bren.lib"
 cmake --build build --config Release
-\`\`\`
+```
 
-The BRender include files are read from \`../../BREN/INC\`. The BRender library
-must be built with the same architecture and compatible compiler/runtime as
-the application.
-
-## Calling the bridge
-
-The bridge is initialised with a real Win32 window handle. It creates a WGL
-OpenGL 3.3 core context associated with that window and renders into an
-off-screen RGBA framebuffer:
-
-\`\`\`cpp
-reborn::BRenderOpenGLBridge renderer;
-if (renderer.Initialise(hwnd)) {
-    std::vector<std::uint8_t> rgba;
-    reborn::Lighting lighting;
-    if (renderer.RenderBRenderWorld(
-            &worldActor, &cameraActor, &cameraData,
-            renderWidth, renderHeight, lighting, rgba)) {
-        // rgba is top-down RGBA8: renderWidth * renderHeight * 4 bytes.
-        // Composite it into the host application's display surface.
-    }
-}
-\`\`\`
-
-The BRender actor tree and camera must remain alive while rendering. All bridge
-calls must be made on the thread that owns the WGL context. Call
-\`Shutdown()\` before destroying the host window.
+The BRender include files are read from `../../BREN/INC`.
 
 ## Current conversion coverage
 
 - BRender model vertices, triangle faces, vertex normals and face normals.
 - Nearest-ancestor model and material inheritance.
 - Per-face material RGB colour and opacity.
-- BRender RGB888, RGBX888, RGBA8888, RGB565, RGB555 and indexed-8 colour maps (indexed maps require an RGB888/RGBX888/RGBA8888 palette).
-- Per-vertex UVs, material 2x3 UV transforms, and a per-mesh texture atlas for multiple face materials.
+- RGB888, RGBX888, RGBA8888, RGB565, RGB555 and indexed-8 colour maps.
+  Indexed-8 maps require an RGB888, RGBX888 or RGBA8888 palette.
+- Per-vertex UVs, material 2x3 UV transforms, and a per-mesh vertical atlas
+  for multiple face materials.
 - OpenGL texture sampling with linear filtering and mipmaps.
-- Actor-to-scene-root transforms.
-- Perspective-FOV, perspective-WHD and parallel camera projection.
-- Off-screen RGBA8 rendering and top-down pixel readback.
+- Actor-to-scene-root transforms and perspective/parallel camera projection.
+- RGBA8 readback and conversion to the host's supplied 8-bit palette.
+  Transparent pixels preserve the supplied indexed background; partial alpha
+  is composited against it before palette lookup.
 
-## Remaining compatibility work
+Some BRender pixelmap formats (1/2/4-bit indexed, YUV, alpha-only, normal and
+bump maps) are not converted. BRender light actor types and material lighting
+semantics (including ka/kd/ks, screen-door, index-shade and blend tables) are
+also not fully represented. The current renderer uses a basic ambient and
+directional Lambert lighting model.
 
-This bridge is not yet a drop-in replacement for \`BWLD::Render()\`. The
-application's current \`BWLD\` path renders into an 8-bit indexed pixelmap,
-while this bridge returns RGBA8. Replacing the call safely requires mapping
-RGBA pixels into the exact palette used by the application's \`PGPT/GPT\`
-surface and preserving its dirty-region/background behaviour.
+## 4K output
 
-BRender texture maps, indexed texture palettes, texture transforms, and
-full BRender light-actor/material lighting semantics also need conversion
-before existing scenes can be expected to look identical. Until those are
-implemented and validated, keep \`BrZbSceneRender()\` as the application's
-active renderer and use this bridge as the integration backend under test.
+The bridge accepts explicit output dimensions. Request 3840 x 2160 for UHD 4K:
+
+```cpp
+renderer.RenderBRenderWorld(&world, &cameraActor, &camera, 3840, 2160,
+                            lighting, rgba);
+```
+
+Framebuffer allocation checks the GPU's maximum texture and renderbuffer
+sizes and rejects unsupported dimensions. A 3840 x 2160 RGBA8 frame requires
+about 31.6 MiB; depth storage and temporary readback buffers require more.
+The indexed output is about 7.9 MiB. Actual 4K support depends on the GPU and
+driver and has not yet been runtime-tested.
+
+## Application integration status
+
+This is not yet a drop-in replacement for `BWLD::Render()`. The original
+application still calls `BrZbSceneRender()`; the bridge is not yet loaded or
+called by `BWLD` or `MVU`. The active movie-view HWND/context lifetime,
+palette extraction from the real `PGPT/GPT` surface, dirty-region handling,
+and a compatible legacy-to-modern module boundary still need to be connected.
+Keep BRender active until those parts are implemented and tested.
+
+A Windows CI workflow now compiles the renderer core and BRender adapter and
+runs the renderer maths/palette tests. It does not yet build the WGL bridge or
+the original movie application.
