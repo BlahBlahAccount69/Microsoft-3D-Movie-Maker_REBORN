@@ -54,9 +54,25 @@ driver and has not yet been runtime-tested.
 
 ## Video file export
 
-`VideoExporter` streams top-down RGBA frames to an FFmpeg process. Build it
-with the renderer CMake project; FFmpeg itself is a separate runtime dependency
-and must be installed or packaged by the application.
+\x60VideoExporter\x60 streams top-down RGBA frames to the encoder bundled with the
+application. End users should not install or configure a separate video tool.
+The application package places the encoder at
+\x60tools/ffmpeg/bin/ffmpeg.exe\x60 beside the application executable; an empty
+\x60VideoExportSettings::ffmpegPath\x60 selects this bundled copy automatically.
+
+When preparing a distributable Windows build, run the packaging helper with a
+licensed FFmpeg package directory containing \x60bin/ffmpeg.exe\x60 and its licence
+notices:
+
+\x60\x60\x60powershell
+.\\tools\\package-video-encoder.ps1 -FfmpegPackageDirectory C:\\Dependencies\\ffmpeg -ApplicationDirectory C:\\Build\\CinemoraReborn
+\x60\x60\x60
+
+The helper copies the executable and accompanying notices into the expected
+application layout. The exact FFmpeg build's redistribution terms must be
+checked before shipping; retain its required licence notices and source-code
+offer/source package where applicable. Do not silently download binaries on
+an end user's computer.
 
 Supported output profiles:
 
@@ -104,12 +120,13 @@ Call `Cancel()` to abort an export. The FFmpeg executable path can be
 overridden with `settings.ffmpegPath`. The current implementation launches
 FFmpeg on Windows; other platforms compile a clear unsupported-platform stub.
 
-This is a renderer-side encoding component, not yet connected to the legacy
-movie timeline, audio playback, or an in-app file-save dialog. It therefore
-does not yet make MP4/WebM export available from the original application's
-user interface. 4K encoding is possible when the renderer, memory, and selected
-FFmpeg encoder support the requested dimensions; it has not yet been
-end-to-end tested with a complete movie.
+This is still a renderer-side encoding component, not yet connected to the
+legacy movie timeline, audio playback, or an in-app file-save dialog. The
+packaging helper establishes the bundled-encoder layout, but the original
+application does not yet ship that encoder or expose export in its interface.
+4K encoding is possible when the renderer, memory, and selected encoder support
+the requested dimensions; it has not yet been end-to-end tested with a complete
+movie.
 
 ## Application integration status
 
