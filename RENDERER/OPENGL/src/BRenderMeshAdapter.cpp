@@ -100,17 +100,17 @@ void BRenderMatrix34ToOpenGL(const br_matrix34& source,
     // BRender stores its affine matrix as four rows of three values.
     // OpenGL consumes a column-major 4x4 matrix.
     destination[0]  = Scalar(source.m[0][0]);
-    destination[1]  = Scalar(source.m[1][0]);
-    destination[2]  = Scalar(source.m[2][0]);
+    destination[1]  = Scalar(source.m[0][1]);
+    destination[2]  = Scalar(source.m[0][2]);
     destination[3]  = 0.0f;
 
-    destination[4]  = Scalar(source.m[0][1]);
+    destination[4]  = Scalar(source.m[1][0]);
     destination[5]  = Scalar(source.m[1][1]);
-    destination[6]  = Scalar(source.m[2][1]);
+    destination[6]  = Scalar(source.m[1][2]);
     destination[7]  = 0.0f;
 
-    destination[8]  = Scalar(source.m[0][2]);
-    destination[9]  = Scalar(source.m[1][2]);
+    destination[8]  = Scalar(source.m[2][0]);
+    destination[9]  = Scalar(source.m[2][1]);
     destination[10] = Scalar(source.m[2][2]);
     destination[11] = 0.0f;
 
