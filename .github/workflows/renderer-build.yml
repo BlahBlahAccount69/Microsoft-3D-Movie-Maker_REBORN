@@ -13,17 +13,19 @@ on:
       - ".github/workflows/renderer-build.yml"
 
 jobs:
-  renderer-core-and-adapter:
+  renderer-and-wgl-bridge:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install GLAD
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install glad:x64-windows
       - name: Configure
-        run: >-
-          cmake -S RENDERER/OPENGL -B build/renderer
-          -DREBORN_BUILD_OPENGL_BACKEND=OFF
-          -DREBORN_BUILD_BRENDER_ADAPTER=ON
-          -DREBORN_BUILD_RENDERER_TESTS=ON
-      - name: Build renderer core and BRender adapter
+        shell: pwsh
+        run: |
+          cmake -S RENDERER/OPENGL -B build/renderer -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows -DREBORN_BUILD_OPENGL_BACKEND=ON -DREBORN_BUILD_BRENDER_ADAPTER=ON -DREBORN_BUILD_WIN32_BRIDGE=ON -DREBORN_BUILD_RENDERER_TESTS=ON
+      - name: Build renderer and WGL bridge
         run: cmake --build build/renderer --config Release
       - name: Run renderer tests
         run: ctest --test-dir build/renderer -C Release --output-on-failure
