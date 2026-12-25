@@ -5,6 +5,7 @@
 #include <utility>
 #include <algorithm>
 #include <limits>
+#include <cstddef>
 
 namespace reborn {
 namespace {
@@ -46,6 +47,7 @@ bool ReadTexturePixel(const br_pixelmap* map, int x, int y, std::uint8_t rgba[4]
     if(map->type==BR_PMT_INDEX_8) {
         if(!map->map || !map->map->pixels) return false;
         const int index=row[map->base_x+x]; const br_pixelmap* pal=map->map;
+        if (index < 0 || index >= pal->width) return false;
         const auto* pr=static_cast<const std::uint8_t*>(pal->pixels)+
             static_cast<std::ptrdiff_t>(pal->base_y)*pal->row_bytes;
         if(pal->type==BR_PMT_RGB_888) p=pr+(pal->base_x+index)*3;
@@ -120,6 +122,9 @@ bool BuildMeshFromBRender(const br_model* model,
                           Mesh& output) {
     output.vertices.clear();
     output.triangles.clear();
+    output.textureWidth = 0;
+    output.textureHeight = 0;
+    output.textureRgba.clear();
 
     if (!model || !model->vertices || !model->faces ||
         model->nvertices == 0 || model->nfaces == 0)
