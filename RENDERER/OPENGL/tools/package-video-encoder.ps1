@@ -9,9 +9,16 @@ param(
 $ErrorActionPreference = "Stop"
 $source = (Resolve-Path -LiteralPath $FfmpegPackageDirectory).Path
 $application = [System.IO.Path]::GetFullPath($ApplicationDirectory)
-$encoder = Join-Path $source "bin\ffmpeg.exe"
+$sourceBin = Join-Path $source "bin"
+$encoder = Join-Path $sourceBin "ffmpeg.exe"
 if (-not (Test-Path -LiteralPath $encoder -PathType Leaf)) {
     throw "The selected package must contain bin\ffmpeg.exe."
+}
+
+# Ensure the packaged build can encode both primary video formats.
+$encoderInfo = (& $encoder -hide_banner -encoders 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or $encoderInfo -notmatch "libx264" -or $encoderInfo -notmatch "libvpx-vp9") {
+    throw "The selected build must include H.264 (libx264) and VP9 (libvpx-vp9) encoders."
 }
 
 # Keep the exact build notices with the redistributed encoder.
@@ -31,7 +38,8 @@ $binDestination = Join-Path $application "tools\ffmpeg\bin"
 $licenceDestination = Join-Path $application "tools\ffmpeg\licenses"
 New-Item -ItemType Directory -Force -Path $binDestination | Out-Null
 New-Item -ItemType Directory -Force -Path $licenceDestination | Out-Null
-Get-ChildItem -LiteralPath (Join-Path $source "bin") -File | Copy-Item -Destination $binDestination -Force
+# Copy the whole bin folder so shared-library builds retain their DLL dependencies.
+Get-ChildItem -LiteralPath $sourceBin -File | Copy-Item -Destination $binDestination -Force
 
 foreach ($notice in $noticeFiles) {
     $relative = $notice.FullName.Substring($source.Length).TrimStart([char]92)
