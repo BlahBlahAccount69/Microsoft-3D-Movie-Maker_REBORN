@@ -4155,11 +4155,11 @@ ENDCHUNK
 SET _help_48544F50_2D= kttTextsBkgdColor
 
 #ifdef HELP_SINGLE_CHUNK
-CHUNK('HTOP', _help_48544F50_2D, __HELP_NAME("ttBackground Color")) __HELP_PACK
+CHUNK('HTOP', _help_48544F50_2D, __HELP_NAME("ttBackground Colour")) __HELP_PACK
 SUBFILE
 #endif //HELP_SINGLE_CHUNK
 
-CHUNK('HTOP', _help_48544F50_2D, __HELP_NAME("ttBackground Color")) __HELP_PACK2
+CHUNK('HTOP', _help_48544F50_2D, __HELP_NAME("ttBackground Colour")) __HELP_PACK2
 	BO OSK LONG gobBalloonToolTip 0x0 kidTextsBkgdColor kidPlayToolTipSounds 0x0 0x0 0x57415645 kwavToolTips2D
 ENDCHUNK
 
