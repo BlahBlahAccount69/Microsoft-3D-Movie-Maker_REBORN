@@ -1,27 +1,9 @@
-# Microsoft 3D Movie Maker Reborn
+# Microsoft 3D Movie Maker
 
-A community-led fork of Microsoft's original 3D Movie Maker source code, focused on modernising and improving the classic 3D movie-making application while preserving its original identity.
+Released in 1995, this is the original source code to the Microsoft 3D Movie Maker project, now released
+under the [MIT license](LICENSE) as open source.
 
-This repository is a development fork. It is not the original Microsoft repository, and changes here are not sponsored or endorsed by Microsoft.
-
-## Project goals
-
-- Improve the rendering and animation pipeline.
-- Make model movement and rotation smoother.
-- Improve material, lighting, and shading behaviour.
-- Modernise the development and build workflow where practical.
-- Preserve compatibility with the original 3D Movie Maker assets and project format wherever possible.
-
-## Current codebase
-
-The project currently contains the legacy C++ application and its BRender-based rendering engine. Important engine areas include:
-
-- `SRC/ENGINE/BODY.CPP` — body actors and their model/material attachments.
-- `SRC/ENGINE/MODL.CPP` — model loading, preparation, and saving.
-- `SRC/ENGINE/MTRL.CPP` — material creation and texture handling.
-- `SRC/ENGINE/BKGD.CPP` — background lighting and camera setup.
-
-The codebase still uses legacy build tools and APIs. Modernisation is being approached incrementally; a modern compiler or renderer is not assumed to be supported until it is actually integrated and tested.
+![3D Movie Maker](https://github.com/microsoft/Microsoft-3D-Movie-Maker/blob/main/IMG/3dmovie.jpg?raw=true)
 
 ## Building instructions
 
@@ -68,5 +50,3 @@ The way most things were built at the time.
 First, he wrote the manual.  The full documentation
 That served as the spec.  Then the coding started.
 ```
-
-
