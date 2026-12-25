@@ -13,6 +13,11 @@ add_library(reborn_renderer_core
 target_include_directories(reborn_renderer_core PUBLIC include)
 target_compile_features(reborn_renderer_core PUBLIC cxx_std_17)
 
+# FFmpeg-backed video container export (FFmpeg executable is supplied at runtime).
+add_library(reborn_video_export src/VideoExporter.cpp)
+target_include_directories(reborn_video_export PUBLIC include)
+target_compile_features(reborn_video_export PUBLIC cxx_std_17)
+
 if(REBORN_BUILD_OPENGL_BACKEND)
     find_package(OpenGL REQUIRED)
     find_package(glad CONFIG REQUIRED)
