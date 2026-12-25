@@ -65,7 +65,7 @@ licensed FFmpeg package directory containing `bin/ffmpeg.exe` and its licence
 notices:
 
 ```powershell
-.\\tools\\package-video-encoder.ps1 -FfmpegPackageDirectory C:\\Dependencies\\ffmpeg -ApplicationDirectory C:\\Build\\CinemoraReborn
+.\tools\package-video-encoder.ps1 -FfmpegPackageDirectory C:\Dependencies\ffmpeg -ApplicationDirectory C:\Build\CinemoraReborn
 ```
 
 The helper copies the executable and accompanying notices into the expected
