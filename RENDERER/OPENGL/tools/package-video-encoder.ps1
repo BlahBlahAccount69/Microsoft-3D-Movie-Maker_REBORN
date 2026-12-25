@@ -31,7 +31,7 @@ $binDestination = Join-Path $application "tools\ffmpeg\bin"
 $licenceDestination = Join-Path $application "tools\ffmpeg\licenses"
 New-Item -ItemType Directory -Force -Path $binDestination | Out-Null
 New-Item -ItemType Directory -Force -Path $licenceDestination | Out-Null
-Copy-Item -LiteralPath $encoder -Destination (Join-Path $binDestination "ffmpeg.exe") -Force
+Get-ChildItem -LiteralPath (Join-Path $source "bin") -File | Copy-Item -Destination $binDestination -Force
 
 foreach ($notice in $noticeFiles) {
     $relative = $notice.FullName.Substring($source.Length).TrimStart([char]92)
