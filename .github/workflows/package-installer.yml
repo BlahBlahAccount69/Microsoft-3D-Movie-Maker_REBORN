@@ -1,0 +1,48 @@
+name: Package Windows installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Installer version"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Verify complete application payload
+        shell: pwsh
+        run: |
+          $payload = "dist/3DMM-Reborn"
+          $mainExe = Join-Path $payload "utest.exe"
+          if (-not (Test-Path -LiteralPath $mainExe -PathType Leaf)) {
+            throw "A complete application build is not available. Expected $mainExe. The renderer-only build is not a distributable app."
+          }
+
+      - name: Install packaging compiler on build runner
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build setup executable
+        shell: pwsh
+        run: |
+          .\installer\build-installer.ps1 `
+            -PayloadDirectory "dist/3DMM-Reborn" `
+            -MainExecutable "utest.exe" `
+            -Version "${{ inputs.version }}"
+
+      - name: Upload finished installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3DMM-Reborn-Setup-${{ inputs.version }}
+          path: dist/installer/3DMM-Reborn-Setup-${{ inputs.version }}.exe
+          if-no-files-found: error
+          retention-days: 30
