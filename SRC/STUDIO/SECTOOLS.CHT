@@ -908,7 +908,7 @@ ENDCHUNK
 //
 // Background color popup.  Starts the popup.
 //
-GOBCHUNK("Secondary tools - Text, Bkgd Color", kidTextsBkgdColor, kgokkRectHit)
+GOBCHUNK("Secondary tools - Text, Bkgd Colour", kidTextsBkgdColor, kgokkRectHit)
 	DEFAULT_POSITION(kxpTextsBkgdColor, kypTextsBkgdColor, 10)
 	ACTION(fcustNil, fcustNil, fgrfstAll, kcrsHand, CHID(kstDefault, kchidClick), cidNil, kttTextsBkgdColor)
 ENDCHUNK
@@ -954,7 +954,7 @@ ENDCHUNK
 //
 // Font color popup.  Starts the popup.
 //
-GOBCHUNK("Secondary tools - Text, Font Color", kidTextsFontColor, kgokkRectHit)
+GOBCHUNK("Secondary tools - Text, Font Colour", kidTextsFontColor, kgokkRectHit)
 	DEFAULT_POSITION(kxpTextsFontColor, kypTextsFontColor, 10)
 	ACTION(fcustNil, fcustNil, fgrfstAll, kcrsHand, CHID(kstDefault, kchidClick), cidNil, kttTextsFontColor)
 ENDCHUNK
