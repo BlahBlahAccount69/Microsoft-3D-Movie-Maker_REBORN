@@ -39,6 +39,24 @@ bool SetOpenGLPixelFormat(HDC dc) {
     return format != 0 && SetPixelFormat(dc, format, &descriptor) == TRUE;
 }
 
+HWND CreateContextHostWindow() {
+    static const char* className = "RebornWGLBootstrapWindow";
+    static bool classRegistered = false;
+    if (!classRegistered) {
+        WNDCLASSA wc{};
+        wc.style = CS_OWNDC;
+        wc.lpfnWndProc = DummyWindowProc;
+        wc.hInstance = GetModuleHandleA(nullptr);
+        wc.lpszClassName = className;
+        if (!RegisterClassA(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+            return nullptr;
+        classRegistered = true;
+    }
+    return CreateWindowA(className, "", WS_POPUP,
+                         0, 0, 1, 1, nullptr, nullptr,
+                         GetModuleHandleA(nullptr), nullptr);
+}
+
 bool CreateCoreContext(HWND window, HDC dc, HGLRC& context) {
     static const char* className = "RebornWGLBootstrapWindow";
     static bool classRegistered = false;
@@ -105,13 +123,19 @@ bool BRenderOpenGLBridge::Initialise(void* nativeWindow) {
     if (_initialised) return true;
     if (!nativeWindow) return false;
 
-    HWND window = static_cast<HWND>(nativeWindow);
+    // Render to an FBO on a private hidden WGL window. The legacy movie
+    // window may already own a non-OpenGL pixel format, which Windows cannot
+    // replace after SetPixelFormat has been called.
+    (void)nativeWindow;
+    HWND window = CreateContextHostWindow();
+    if (!window) return false;
     HDC dc = GetDC(window);
-    if (!dc) return false;
+    if (!dc) { DestroyWindow(window); return false; }
 
     HGLRC context = nullptr;
     if (!CreateCoreContext(window, dc, context)) {
         ReleaseDC(window, dc);
+        DestroyWindow(window);
         return false;
     }
 
@@ -126,6 +150,7 @@ bool BRenderOpenGLBridge::Initialise(void* nativeWindow) {
         wglMakeCurrent(nullptr, nullptr);
         wglDeleteContext(context);
         ReleaseDC(window, dc);
+        DestroyWindow(window);
         return false;
     }
 
@@ -156,7 +181,10 @@ void BRenderOpenGLBridge::Shutdown() {
     }
 
     if (_window && _deviceContext)
+    {
         ReleaseDC(static_cast<HWND>(_window), static_cast<HDC>(_deviceContext));
+        DestroyWindow(static_cast<HWND>(_window));
+    }
 
     _window = nullptr;
     _deviceContext = nullptr;
