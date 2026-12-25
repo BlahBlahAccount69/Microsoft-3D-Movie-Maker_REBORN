@@ -66,10 +66,10 @@ bool ResolveBundledEncoder(std::wstring& path) {
     const DWORD length = GetModuleFileNameW(nullptr, executable, MAX_PATH);
     if (length == 0 || length >= MAX_PATH) return false;
     std::wstring base(executable, length);
-    const std::size_t slash = base.find_last_of(L"\\\\/");
+    const std::size_t slash = base.find_last_of(L"\\/");
     if (slash == std::wstring::npos) return false;
     base.resize(slash + 1);
-    path = base + L"tools\\\\ffmpeg\\\\bin\\\\ffmpeg.exe";
+    path = base + L"tools\\ffmpeg\\bin\\ffmpeg.exe";
     const DWORD attributes = GetFileAttributesW(path.c_str());
     return attributes != INVALID_FILE_ATTRIBUTES &&
            !(attributes & FILE_ATTRIBUTE_DIRECTORY);
