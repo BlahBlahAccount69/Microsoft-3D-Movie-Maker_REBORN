@@ -49,6 +49,9 @@ calls must be made on the thread that owns the WGL context. Call
 - BRender model vertices, triangle faces, vertex normals and face normals.
 - Nearest-ancestor model and material inheritance.
 - Per-face material RGB colour and opacity.
+- BRender RGB888, RGBX888, RGBA8888, RGB565, RGB555 and indexed-8 colour maps (indexed maps require an RGB888/RGBX888/RGBA8888 palette).
+- Per-vertex UVs, material 2x3 UV transforms, and a per-mesh texture atlas for multiple face materials.
+- OpenGL texture sampling with linear filtering and mipmaps.
 - Actor-to-scene-root transforms.
 - Perspective-FOV, perspective-WHD and parallel camera projection.
 - Off-screen RGBA8 rendering and top-down pixel readback.
