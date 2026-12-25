@@ -223,6 +223,8 @@ bool BRenderOpenGLBridge::RenderBRenderWorldIndexed(
     const Lighting& lighting,
     const Rgb8* palette,
     int paletteSize,
+    const std::uint8_t* backgroundIndices,
+    int backgroundStride,
     std::vector<std::uint8_t>& indexedTopDown) {
     if (!palette || paletteSize <= 0 || paletteSize > 256) return false;
     std::vector<std::uint8_t> rgba;
@@ -230,7 +232,8 @@ bool BRenderOpenGLBridge::RenderBRenderWorldIndexed(
                             lighting, rgba))
         return false;
     return ConvertRgbaToIndexed(rgba.data(), width, height, width * 4,
-                                palette, paletteSize, indexedTopDown, width);
+                                palette, paletteSize, indexedTopDown, width,
+                                backgroundIndices, backgroundStride);
 }
 
 bool BRenderOpenGLBridge::RenderScene(
@@ -299,7 +302,7 @@ bool BRenderOpenGLBridge::Initialise(void*) { return false; }
 void BRenderOpenGLBridge::Shutdown() {}
 bool BRenderOpenGLBridge::RenderBRenderWorld(const br_actor*, const br_actor*,
     const br_camera*, int, int, const Lighting&, std::vector<std::uint8_t>&) { return false; }
-bool BRenderOpenGLBridge::RenderBRenderWorldIndexed(const br_actor*, const br_actor*, const br_camera*, int, int, const Lighting&, const Rgb8*, int, std::vector<std::uint8_t>&) { return false; }
+bool BRenderOpenGLBridge::RenderBRenderWorldIndexed(const br_actor*, const br_actor*, const br_camera*, int, int, const Lighting&, const Rgb8*, int, const std::uint8_t*, int, std::vector<std::uint8_t>&) { return false; }
 bool BRenderOpenGLBridge::RenderScene(const br_actor*,
     const std::array<float, 16>&, int, int, const Lighting&,
     std::vector<std::uint8_t>&) { return false; }
