@@ -1,6 +1,7 @@
 #pragma once
 
 #include "BRenderMeshAdapter.h"
+#include "PaletteConversion.h"
 #include <array>
 #include <cstdint>
 #include <vector>
@@ -26,6 +27,17 @@ public:
                             int height,
                             const Lighting& lighting,
                             std::vector<std::uint8_t>& rgbaTopDown);
+    // Renders the same scene and maps it into the exact palette supplied by
+    // the host application. Output is one palette index per pixel, top-down.
+    bool RenderBRenderWorldIndexed(const br_actor* sceneRoot,
+                                   const br_actor* cameraActor,
+                                   const br_camera* camera,
+                                   int width,
+                                   int height,
+                                   const Lighting& lighting,
+                                   const Rgb8* palette,
+                                   int paletteSize,
+                                   std::vector<std::uint8_t>& indexedTopDown);
     bool RenderScene(const br_actor* sceneRoot,
                      const std::array<float, 16>& viewProjection,
                      int width,

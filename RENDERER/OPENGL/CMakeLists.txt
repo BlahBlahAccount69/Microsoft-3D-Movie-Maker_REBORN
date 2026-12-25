@@ -7,7 +7,9 @@ option(REBORN_BUILD_BRENDER_ADAPTER "Build the adapter for the bundled BRender m
 option(REBORN_BUILD_WIN32_BRIDGE "Build the Win32 WGL scene bridge" OFF)
 set(REBORN_BRENDER_LIBRARY "" CACHE FILEPATH "Path to the built BRender library")
 
-add_library(reborn_renderer_core src/RebornRenderer.cpp)
+add_library(reborn_renderer_core
+    src/RebornRenderer.cpp
+    src/PaletteConversion.cpp)
 target_include_directories(reborn_renderer_core PUBLIC include)
 target_compile_features(reborn_renderer_core PUBLIC cxx_std_17)
 
