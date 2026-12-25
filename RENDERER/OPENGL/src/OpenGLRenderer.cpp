@@ -9,20 +9,26 @@ namespace {
 const char* kVertexShader = R"GLSL(#version 330 core
 layout(location=0) in vec3 aPosition;
 layout(location=1) in vec3 aNormal;
-layout(location=2) in vec4 aColour;
+layout(location=2) in vec2 aUV;
+layout(location=3) in vec4 aColour;
 uniform mat4 uViewProjection;
 uniform mat4 uModel;
 out vec3 vNormal;
 out vec4 vColour;
+out vec2 vUV;
 void main() {
     gl_Position = uViewProjection * uModel * vec4(aPosition, 1.0);
     vNormal = mat3(transpose(inverse(uModel))) * aNormal;
     vColour = aColour;
+    vUV = aUV;
 })GLSL";
 
 const char* kFragmentShader = R"GLSL(#version 330 core
 in vec3 vNormal;
 in vec4 vColour;
+in vec2 vUV;
+uniform sampler2D uTexture;
+uniform int uUseTexture;
 uniform vec3 uLightDirection;
 uniform vec3 uLightColour;
 uniform float uAmbient;
@@ -31,7 +37,9 @@ out vec4 FragColour;
 void main() {
     float lambert = max(dot(normalize(vNormal), normalize(-uLightDirection)), 0.0);
     float light = uAmbient + uDiffuse * lambert;
-    FragColour = vec4(vColour.rgb * uLightColour * light, vColour.a);
+    vec4 surface = vColour;
+    if (uUseTexture != 0) surface *= texture(uTexture, vUV);
+    FragColour = vec4(surface.rgb * uLightColour * light, surface.a);
 })GLSL";
 
 GLuint Compile(GLenum type, const char* source) {
@@ -76,10 +84,13 @@ bool OpenGLRenderer::Initialise() {
 }
 
 void OpenGLRenderer::Shutdown() {
+    if (_texture) glDeleteTextures(1, &_texture);
     if (_ebo) glDeleteBuffers(1, &_ebo);
     if (_vbo) glDeleteBuffers(1, &_vbo);
     if (_vao) glDeleteVertexArrays(1, &_vao);
     if (_program) glDeleteProgram(_program);
+    _texture = 0;
+    _hasTexture = false;
     _ebo = _vbo = _vao = _program = 0;
     _indexCount = 0;
     _initialised = false;
@@ -93,6 +104,23 @@ bool OpenGLRenderer::Upload(const Mesh& mesh) {
         if (tri.a >= mesh.vertices.size() || tri.b >= mesh.vertices.size() ||
             tri.c >= mesh.vertices.size()) return false;
         indices.push_back(tri.a); indices.push_back(tri.b); indices.push_back(tri.c);
+    }
+    if (_texture) { glDeleteTextures(1, &_texture); _texture = 0; }
+    _hasTexture = false;
+    if (mesh.textureWidth > 0 && mesh.textureHeight > 0 &&
+        mesh.textureRgba.size() == static_cast<std::size_t>(mesh.textureWidth) *
+                                   static_cast<std::size_t>(mesh.textureHeight) * 4) {
+        glGenTextures(1, &_texture);
+        glBindTexture(GL_TEXTURE_2D, _texture);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, mesh.textureWidth,
+                     mesh.textureHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                     mesh.textureRgba.data());
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glGenerateMipmap(GL_TEXTURE_2D);
+        _hasTexture = true;
     }
     glBindVertexArray(_vao);
     glBindBuffer(GL_ARRAY_BUFFER, _vbo);
@@ -108,7 +136,10 @@ bool OpenGLRenderer::Upload(const Mesh& mesh) {
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
                           reinterpret_cast<void*>(offsetof(Vertex, normal)));
     glEnableVertexAttribArray(2);
-    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+                          reinterpret_cast<void*>(offsetof(Vertex, uv)));
+    glEnableVertexAttribArray(3);
+    glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex),
                           reinterpret_cast<void*>(offsetof(Vertex, colour)));
     glBindVertexArray(0);
     _indexCount = static_cast<int>(indices.size());
@@ -128,9 +159,13 @@ void OpenGLRenderer::Draw(const std::array<float, 16>& viewProjection,
                 lighting.colour[0], lighting.colour[1], lighting.colour[2]);
     glUniform1f(glGetUniformLocation(_program, "uAmbient"), lighting.ambient);
     glUniform1f(glGetUniformLocation(_program, "uDiffuse"), lighting.diffuse);
+    glUniform1i(glGetUniformLocation(_program, "uUseTexture"), _hasTexture ? 1 : 0);
+    glUniform1i(glGetUniformLocation(_program, "uTexture"), 0);
+    if (_hasTexture) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, _texture); }
     glBindVertexArray(_vao);
     glDrawElements(GL_TRIANGLES, _indexCount, GL_UNSIGNED_INT, nullptr);
     glBindVertexArray(0);
+    if (_hasTexture) glBindTexture(GL_TEXTURE_2D, 0);
     glUseProgram(0);
 }
 
