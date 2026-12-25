@@ -22,8 +22,8 @@ assets are staged.
 4. Run from PowerShell:
 
    ```powershell
-   .\\installer\\build-installer.ps1 `
-     -PayloadDirectory "C:\\Build\\3DMM-Reborn" `
+   .\installer\build-installer.ps1 `
+     -PayloadDirectory "C:\Build\3DMM-Reborn" `
      -MainExecutable "utest.exe" `
      -Version "0.1.0"
    ```
@@ -33,7 +33,7 @@ assets are staged.
    but the current distributable executable name must be confirmed from the
    successful build.
 
-The generated installer is placed in `dist\\installer\\`. It installs to
+The generated installer is placed in `dist\installer\`. It installs to
 Program Files, creates a Start Menu shortcut, offers an optional desktop
 shortcut, and offers to launch the application after installation.
 
