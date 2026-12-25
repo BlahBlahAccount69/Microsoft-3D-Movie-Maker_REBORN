@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <limits>
 
 namespace reborn {
 namespace {
@@ -167,6 +168,16 @@ void BRenderOpenGLBridge::Shutdown() {
 
 bool BRenderOpenGLBridge::ResizeFramebuffer(int width, int height) {
     if (!_initialised || width <= 0 || height <= 0) return false;
+    GLint maxTextureSize = 0, maxRenderbufferSize = 0;
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTextureSize);
+    glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &maxRenderbufferSize);
+    if (width > maxTextureSize || height > maxTextureSize ||
+        width > maxRenderbufferSize || height > maxRenderbufferSize)
+        return false;
+    const std::size_t w = static_cast<std::size_t>(width);
+    const std::size_t h = static_cast<std::size_t>(height);
+    if (w > std::numeric_limits<std::size_t>::max() / h / 4)
+        return false;
     if (width == _width && height == _height) return true;
 
     if (!_colourTexture) glGenTextures(1, &_colourTexture);
@@ -245,6 +256,10 @@ bool BRenderOpenGLBridge::RenderScene(
     std::vector<std::uint8_t>& rgbaTopDown) {
     if (!_initialised || !sceneRoot || width <= 0 || height <= 0)
         return false;
+    const std::size_t w = static_cast<std::size_t>(width);
+    const std::size_t h = static_cast<std::size_t>(height);
+    if (w > std::numeric_limits<std::size_t>::max() / h / 4)
+        return false;
 
     HDC dc = static_cast<HDC>(_deviceContext);
     HGLRC context = static_cast<HGLRC>(_renderingContext);
@@ -271,8 +286,7 @@ bool BRenderOpenGLBridge::RenderScene(
         _renderer.Draw(viewProjection, instance.modelMatrix, lighting);
     }
 
-    rgbaTopDown.resize(static_cast<std::size_t>(width) *
-                       static_cast<std::size_t>(height) * 4);
+    rgbaTopDown.resize(w * h * 4);
     std::vector<std::uint8_t> bottomUp(rgbaTopDown.size());
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
     glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, bottomUp.data());
