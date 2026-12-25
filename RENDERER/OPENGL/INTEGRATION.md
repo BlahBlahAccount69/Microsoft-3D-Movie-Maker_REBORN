@@ -39,7 +39,7 @@ directional Lambert lighting model.
 
 ## 4K output
 
-The bridge accepts explicit output dimensions. Request 3840 x 2160 for UHD 4K:
+The bridge accepts a non-null host window during initialisation, but creates its own hidden WGL context window for off-screen rendering. This avoids trying to change the legacy movie window's potentially pre-existing Win32 pixel format. Request 3840 x 2160 for UHD 4K:
 
 ```cpp
 renderer.RenderBRenderWorld(&world, &cameraActor, &camera, 3840, 2160,
