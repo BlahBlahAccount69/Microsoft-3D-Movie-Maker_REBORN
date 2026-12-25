@@ -1,7 +1,5 @@
 #include "BRenderMeshAdapter.h"
 
-#include <algorithm>
-#include <cmath>
 #include <cstdint>
 
 namespace reborn {
@@ -17,12 +15,11 @@ float Fraction(br_fraction value) {
 
 std::array<float, 4> MaterialColour(const br_material* material) {
     if (!material) return {1.0f, 1.0f, 1.0f, 1.0f};
-    const float alpha = static_cast<float>(material->opacity) / 255.0f;
     return {
         static_cast<float>(BR_RED(material->colour)) / 255.0f,
         static_cast<float>(BR_GRN(material->colour)) / 255.0f,
         static_cast<float>(BR_BLU(material->colour)) / 255.0f,
-        alpha
+        static_cast<float>(material->opacity) / 255.0f
     };
 }
 
@@ -32,6 +29,42 @@ Vec3 VertexNormal(const br_vertex& vertex) {
         Fraction(vertex.n.v[1]),
         Fraction(vertex.n.v[2])
     });
+}
+
+bool CollectActor(const br_actor* actor,
+                  const br_actor* sceneRoot,
+                  const br_model* inheritedModel,
+                  const br_material* inheritedMaterial,
+                  std::vector<BRenderSceneMesh>& output,
+                  unsigned int depth) {
+    // A malformed actor tree must not recurse forever.
+    if (!actor || depth > 1024) return depth <= 1024;
+
+    const br_model* model = actor->model ? actor->model : inheritedModel;
+    const br_material* material = actor->material ? actor->material : inheritedMaterial;
+
+    if (actor->type == BR_ACTOR_MODEL && model &&
+        actor->render_style != BR_RSTYLE_NONE) {
+        BRenderSceneMesh instance;
+        instance.actor = actor;
+        instance.model = model;
+
+        br_matrix34 actorToRoot;
+        if (BrActorToActorMatrix34(&actorToRoot,
+                                   const_cast<br_actor*>(actor),
+                                   const_cast<br_actor*>(sceneRoot))) {
+            if (!BuildMeshFromBRender(model, material, instance.mesh))
+                return false;
+            BRenderMatrix34ToOpenGL(actorToRoot, instance.modelMatrix.data());
+            output.push_back(std::move(instance));
+        }
+    }
+
+    for (const br_actor* child = actor->children; child; child = child->next) {
+        if (!CollectActor(child, sceneRoot, model, material, output, depth + 1))
+            return false;
+    }
+    return true;
 }
 
 } // namespace
@@ -46,8 +79,6 @@ bool BuildMeshFromBRender(const br_model* model,
         model->nvertices == 0 || model->nfaces == 0)
         return false;
 
-    // Duplicate vertices per face. This permits per-face material colours
-    // and preserves BRender's hard edges without relying on vertex welding.
     output.vertices.reserve(static_cast<std::size_t>(model->nfaces) * 3);
     output.triangles.reserve(model->nfaces);
 
@@ -97,20 +128,20 @@ void BRenderMatrix34ToOpenGL(const br_matrix34& source,
                              float destination[16]) {
     if (!destination) return;
 
-    // BRender stores its affine matrix as four rows of three values.
-    // OpenGL consumes a column-major 4x4 matrix.
+    // BRender's 4x3 affine rows are transposed into OpenGL's column-major
+    // storage. The fourth BRender row is translation.
     destination[0]  = Scalar(source.m[0][0]);
-    destination[1]  = Scalar(source.m[0][1]);
-    destination[2]  = Scalar(source.m[0][2]);
+    destination[1]  = Scalar(source.m[1][0]);
+    destination[2]  = Scalar(source.m[2][0]);
     destination[3]  = 0.0f;
 
-    destination[4]  = Scalar(source.m[1][0]);
+    destination[4]  = Scalar(source.m[0][1]);
     destination[5]  = Scalar(source.m[1][1]);
-    destination[6]  = Scalar(source.m[1][2]);
+    destination[6]  = Scalar(source.m[2][1]);
     destination[7]  = 0.0f;
 
-    destination[8]  = Scalar(source.m[2][0]);
-    destination[9]  = Scalar(source.m[2][1]);
+    destination[8]  = Scalar(source.m[0][2]);
+    destination[9]  = Scalar(source.m[1][2]);
     destination[10] = Scalar(source.m[2][2]);
     destination[11] = 0.0f;
 
@@ -118,6 +149,13 @@ void BRenderMatrix34ToOpenGL(const br_matrix34& source,
     destination[13] = Scalar(source.m[3][1]);
     destination[14] = Scalar(source.m[3][2]);
     destination[15] = 1.0f;
+}
+
+bool CollectBRenderScene(const br_actor* sceneRoot,
+                         std::vector<BRenderSceneMesh>& output) {
+    output.clear();
+    if (!sceneRoot) return false;
+    return CollectActor(sceneRoot, sceneRoot, nullptr, nullptr, output, 0);
 }
 
 } // namespace reborn
