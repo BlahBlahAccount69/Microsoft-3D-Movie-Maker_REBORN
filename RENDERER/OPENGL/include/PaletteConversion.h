@@ -21,6 +21,8 @@ bool ConvertRgbaToIndexed(const std::uint8_t* rgba,
                           const Rgb8* palette,
                           int paletteSize,
                           std::vector<std::uint8_t>& indexed,
-                          int indexedStride = 0);
+                          int indexedStride = 0,
+                          const std::uint8_t* backgroundIndices = nullptr,
+                          int backgroundStride = 0);
 
 } // namespace reborn
