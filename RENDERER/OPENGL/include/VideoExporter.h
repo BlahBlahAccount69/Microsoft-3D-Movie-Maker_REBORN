@@ -17,7 +17,7 @@ enum class VideoFormat {
 };
 
 struct VideoExportSettings {
-    std::string ffmpegPath = "ffmpeg.exe";
+    std::string ffmpegPath; // Empty uses the bundled encoder beside the application.
     std::string outputPath;
     int width = 1920;
     int height = 1080;
@@ -27,9 +27,9 @@ struct VideoExportSettings {
     VideoFormat format = VideoFormat::Mp4;
 };
 
-// Streams top-down RGBA frames to FFmpeg through stdin. FFmpeg must be
-// installed separately or shipped by the application with its own licence
-// notices. Audio is deliberately not muxed by this video-only interface.
+// Streams top-down RGBA frames to the application-bundled encoder through stdin.
+// Leave ffmpegPath empty to use <application>/tools/ffmpeg/bin/ffmpeg.exe.
+// Audio is deliberately not muxed by this video-only interface.
 class VideoExporter {
 public:
     VideoExporter() = default;
