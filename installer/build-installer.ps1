@@ -34,11 +34,11 @@ if (-not $ISCC -or -not (Test-Path -LiteralPath $ISCC -PathType Leaf)) {
 
 $dist = Join-Path $repoRoot "dist"
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
-$payloadForCompiler = $payload.Replace("\\", "\\\\")
+$payloadForCompiler = $payload
 $mainExeForCompiler = $MainExecutable.Replace('"', '')
 $versionForCompiler = $Version.Replace('"', '')
 
-& $ISCC "/DAppVersion=$versionForCompiler" "/DPayloadDir=$payloadForCompiler" "/DMainExe=$mainExeForCompiler" (Join-Path $installerDirectory "3DMM-Reborn.iss")
+& $ISCC "/DAppVersion=$versionForCompiler" "/DPayloadDir=`"$payloadForCompiler`"" "/DMainExe=$mainExeForCompiler" (Join-Path $installerDirectory "3DMM-Reborn.iss")
 if ($LASTEXITCODE -ne 0) {
     throw "Inno Setup failed with exit code $LASTEXITCODE"
 }
