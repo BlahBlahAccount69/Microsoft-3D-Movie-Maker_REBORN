@@ -36,7 +36,9 @@ bool ConvertRgbaToIndexed(const std::uint8_t* rgba,
                           const Rgb8* palette,
                           int paletteSize,
                           std::vector<std::uint8_t>& indexed,
-                          int indexedStride) {
+                          int indexedStride,
+                          const std::uint8_t* backgroundIndices,
+                          int backgroundStride) {
     if (!rgba || !palette || width <= 0 || height <= 0 ||
         paletteSize <= 0 || paletteSize > 256)
         return false;
@@ -46,14 +48,22 @@ bool ConvertRgbaToIndexed(const std::uint8_t* rgba,
     const std::size_t destinationMinimum = rowBytes;
     if (rgbaStride == 0) rgbaStride = static_cast<int>(sourceMinimum);
     if (indexedStride == 0) indexedStride = static_cast<int>(destinationMinimum);
-    if (rgbaStride < 0 || indexedStride < 0 ||
+    if (backgroundStride == 0) backgroundStride = indexedStride;
+    if (rgbaStride < 0 || indexedStride < 0 || backgroundStride < 0 ||
         static_cast<std::size_t>(rgbaStride) < sourceMinimum ||
-        static_cast<std::size_t>(indexedStride) < destinationMinimum)
+        static_cast<std::size_t>(indexedStride) < destinationMinimum ||
+        (backgroundIndices && static_cast<std::size_t>(backgroundStride) < destinationMinimum))
         return false;
 
     const std::size_t outputSize =
         static_cast<std::size_t>(indexedStride) * static_cast<std::size_t>(height);
     indexed.assign(outputSize, 0);
+    if (backgroundIndices) {
+        for (int y = 0; y < height; ++y)
+            std::copy(backgroundIndices + static_cast<std::size_t>(y) * backgroundStride,
+                      backgroundIndices + static_cast<std::size_t>(y) * backgroundStride + width,
+                      indexed.data() + static_cast<std::size_t>(y) * indexedStride);
+    }
 
     for (int y = 0; y < height; ++y) {
         const std::uint8_t* source =
@@ -63,12 +73,21 @@ bool ConvertRgbaToIndexed(const std::uint8_t* rgba,
                              static_cast<std::size_t>(indexedStride);
         for (int x = 0; x < width; ++x) {
             const std::uint8_t* pixel = source + static_cast<std::size_t>(x) * 4;
-            // Fully transparent pixels use palette entry zero. The legacy
-            // movie surface is opaque, so partial alpha is composited over black.
             const int alpha = pixel[3];
-            const int red = (pixel[0] * alpha + 127) / 255;
-            const int green = (pixel[1] * alpha + 127) / 255;
-            const int blue = (pixel[2] * alpha + 127) / 255;
+            if (alpha == 0) continue; // Preserve the existing movie background.
+            int backgroundRed = 0, backgroundGreen = 0, backgroundBlue = 0;
+            if (backgroundIndices) {
+                const int backgroundIndex = backgroundIndices[
+                    static_cast<std::size_t>(y) * backgroundStride + x];
+                if (backgroundIndex >= paletteSize) return false;
+                backgroundRed = palette[backgroundIndex].red;
+                backgroundGreen = palette[backgroundIndex].green;
+                backgroundBlue = palette[backgroundIndex].blue;
+            }
+            const int inverseAlpha = 255 - alpha;
+            const int red = (pixel[0] * alpha + backgroundRed * inverseAlpha + 127) / 255;
+            const int green = (pixel[1] * alpha + backgroundGreen * inverseAlpha + 127) / 255;
+            const int blue = (pixel[2] * alpha + backgroundBlue * inverseAlpha + 127) / 255;
             destination[x] = static_cast<std::uint8_t>(
                 NearestPaletteEntry(red, green, blue, palette, paletteSize));
         }
