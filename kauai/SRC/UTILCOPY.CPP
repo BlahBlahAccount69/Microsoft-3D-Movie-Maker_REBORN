@@ -433,7 +433,7 @@ bool FEqualRgb(void *pv1, void *pv2, long cb)
 		inc		eax			// successful compare
 
 LDone:
-		mov		fRet,eax
+		mov		fRet,al
 		}
 
 	return fRet;
