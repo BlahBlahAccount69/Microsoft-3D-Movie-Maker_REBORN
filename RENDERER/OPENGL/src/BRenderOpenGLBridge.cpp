@@ -178,6 +178,8 @@ void BRenderOpenGLBridge::Shutdown() {
         if (_depthBuffer) glDeleteRenderbuffers(1, &_depthBuffer);
         if (_colourTexture) glDeleteTextures(1, &_colourTexture);
         if (_framebuffer) glDeleteFramebuffers(1, &_framebuffer);
+        if (_resolvedColourTexture) glDeleteTextures(1, &_resolvedColourTexture);
+        if (_resolveFramebuffer) glDeleteFramebuffers(1, &_resolveFramebuffer);
 
         wglMakeCurrent(nullptr, nullptr);
         wglDeleteContext(context);
@@ -193,49 +195,73 @@ void BRenderOpenGLBridge::Shutdown() {
     _deviceContext = nullptr;
     _renderingContext = nullptr;
     _framebuffer = _colourTexture = _depthBuffer = 0;
+    _resolveFramebuffer = _resolvedColourTexture = 0;
+    _samples = 0;
     _width = _height = 0;
     _initialised = false;
 }
 
 bool BRenderOpenGLBridge::ResizeFramebuffer(int width, int height) {
     if (!_initialised || width <= 0 || height <= 0) return false;
-    GLint maxTextureSize = 0, maxRenderbufferSize = 0;
+    GLint maxTextureSize = 0, maxRenderbufferSize = 0, maxSamples = 0;
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTextureSize);
     glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &maxRenderbufferSize);
+    glGetIntegerv(GL_MAX_SAMPLES, &maxSamples);
     if (width > maxTextureSize || height > maxTextureSize ||
         width > maxRenderbufferSize || height > maxRenderbufferSize)
         return false;
+
     const std::size_t w = static_cast<std::size_t>(width);
     const std::size_t h = static_cast<std::size_t>(height);
     if (w > std::numeric_limits<std::size_t>::max() / h / 4)
         return false;
     if (width == _width && height == _height) return true;
 
+    // Prefer 4x MSAA, fall back to 2x or 1x on older/low-end GPUs.
+    const int samples = maxSamples >= 4 ? 4 : (maxSamples >= 2 ? 2 : 1);
+    if (!_framebuffer) glGenFramebuffers(1, &_framebuffer);
     if (!_colourTexture) glGenTextures(1, &_colourTexture);
-    glBindTexture(GL_TEXTURE_2D, _colourTexture);
+    if (!_depthBuffer) glGenRenderbuffers(1, &_depthBuffer);
+    if (!_resolveFramebuffer) glGenFramebuffers(1, &_resolveFramebuffer);
+    if (!_resolvedColourTexture) glGenTextures(1, &_resolvedColourTexture);
+
+    glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, _colourTexture);
+    glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples, GL_RGBA8,
+                            width, height, GL_TRUE);
+    glBindRenderbuffer(GL_RENDERBUFFER, _depthBuffer);
+    glRenderbufferStorageMultisample(GL_RENDERBUFFER, samples,
+                                     GL_DEPTH_COMPONENT24, width, height);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, _framebuffer);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+                            GL_TEXTURE_2D_MULTISAMPLE, _colourTexture, 0);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                              GL_RENDERBUFFER, _depthBuffer);
+    const bool renderComplete =
+        glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+
+    glBindTexture(GL_TEXTURE_2D, _resolvedColourTexture);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0,
                  GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    if (!_depthBuffer) glGenRenderbuffers(1, &_depthBuffer);
-    glBindRenderbuffer(GL_RENDERBUFFER, _depthBuffer);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
-
-    glBindFramebuffer(GL_FRAMEBUFFER, _framebuffer);
+    glBindFramebuffer(GL_FRAMEBUFFER, _resolveFramebuffer);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
-                            GL_TEXTURE_2D, _colourTexture, 0);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
-                              GL_RENDERBUFFER, _depthBuffer);
-    const bool complete =
+                            GL_TEXTURE_2D, _resolvedColourTexture, 0);
+    const bool resolveComplete =
         glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-    if (complete) {
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, 0);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    if (renderComplete && resolveComplete) {
         _width = width;
         _height = height;
+        _samples = samples;
+        return true;
     }
-    return complete;
+    return false;
 }
 
 bool BRenderOpenGLBridge::RenderBRenderWorld(
@@ -316,6 +342,13 @@ bool BRenderOpenGLBridge::RenderScene(
         }
         _renderer.Draw(viewProjection, instance.modelMatrix, lighting);
     }
+
+    // Resolve the multisampled 4K-capable render target before CPU readback.
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, _framebuffer);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _resolveFramebuffer);
+    glBlitFramebuffer(0, 0, width, height, 0, 0, width, height,
+                      GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, _resolveFramebuffer);
 
     rgbaTopDown.resize(w * h * 4);
     std::vector<std::uint8_t> bottomUp(rgbaTopDown.size());
