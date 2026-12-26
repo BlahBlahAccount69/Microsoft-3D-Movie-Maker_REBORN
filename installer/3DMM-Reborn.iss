@@ -34,7 +34,7 @@ Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 
 [Icons]
 Name: "{group}\3DMM Reborn"; Filename: "{app}\{#MainExe}"
-Name: "{autodesktop}\3DMM Reborn"; Filename: "{app}\{#MainExe}"; Tasks: desktopicon
+Name: "{autodesktop}\3DMM Reborn"; Filename: "{app}\{#MainExe}"
 
 [Run]
 Filename: "{app}\{#MainExe}"; Description: "Launch 3DMM Reborn"; Flags: postinstall nowait skipifsilent
