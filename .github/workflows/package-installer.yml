@@ -1,4 +1,4 @@
-name: Package Windows installer
+name: Build and package 3D Movie Maker
 
 on:
   workflow_dispatch:
@@ -15,16 +15,31 @@ jobs:
   package:
     runs-on: windows-latest
     steps:
-      - name: Check out source
+      - name: Check out source and pinned BRender source
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
-      - name: Verify complete application payload
+      - name: Configure 32-bit MSVC tools
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+
+      - name: Configure the original 3D Movie Maker build
+        shell: pwsh
+        run: cmake --preset x86:msvc:release -DBUILD_PACKAGES=OFF
+
+      - name: Compile 3D Movie Maker
+        shell: pwsh
+        run: cmake --build build --config Release --parallel
+
+      - name: Stage the application and original runtime content
         shell: pwsh
         run: |
-          $payload = "dist/3DMM-Reborn"
-          $mainExe = Join-Path $payload "3dmovie.exe"
+          cmake --install build --config Release
+          $mainExe = "dist/3DMM-Reborn/3dmovie.exe"
           if (-not (Test-Path -LiteralPath $mainExe -PathType Leaf)) {
-            throw "A complete 3D Movie Maker application build is not available. Expected $mainExe. The renderer-only build is not a distributable app."
+            throw "The application build did not produce $mainExe"
           }
 
       - name: Install packaging compiler on build runner
@@ -33,11 +48,7 @@ jobs:
 
       - name: Build setup executable
         shell: pwsh
-        run: |
-          .\\installer\\build-installer.ps1 `
-            -PayloadDirectory "dist/3DMM-Reborn" `
-            -MainExecutable "3dmovie.exe" `
-            -Version "${{ inputs.version }}"
+        run: .\installer\build-installer.ps1 -PayloadDirectory "dist/3DMM-Reborn" -MainExecutable "3dmovie.exe" -Version "${{ inputs.version }}"
 
       - name: Upload finished installer
         uses: actions/upload-artifact@v4
