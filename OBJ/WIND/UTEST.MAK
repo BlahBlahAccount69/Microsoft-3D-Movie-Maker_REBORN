@@ -1,4 +1,4 @@
 all:
-	mswd utest.exe
+	mswd 3dmovie.exe
 clean:
 	mswd clean
