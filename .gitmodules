@@ -1,0 +1,3 @@
+[submodule "BREN/UPSTREAM"]
+	path = BREN/UPSTREAM
+	url = https://github.com/NCommander/3DMM-BRender.git
