@@ -91,7 +91,9 @@ const long klwMin = -klwMax;	// so -klwMin is positive
 const ulong kluMax = 0xFFFFFFFF;
 const ulong kluMin = 0;
 
+#ifndef __cplusplus
 typedef int bool;
+#endif
 
 // standard character types:
 // schar - short (skinny) character (1 byte)
