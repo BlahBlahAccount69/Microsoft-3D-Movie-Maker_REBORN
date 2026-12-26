@@ -117,7 +117,7 @@ const ulong kgrfcmmAll = fcmmThis | fcmmNobody | fcmmOthers;
 #define ON_CID(cid,pfncmd,pfneds,grfcmm) \
 	{ cid, (PFNCMD)pfncmd, (PFNEDS)pfneds, grfcmm },
 #define ON_CID_ME(cid,pfncmd,pfneds) \
-	{ cid, (PFNCMD)pfncmd, (PFNEDS)pfneds, fcmmThis },
+	{ cid, (PFNCMD)&pfncmd, (PFNEDS)pfneds, fcmmThis },
 #define ON_CID_GEN(cid,pfncmd,pfneds) \
 	{ cid, (PFNCMD)pfncmd, (PFNEDS)pfneds, fcmmThis | fcmmNobody },
 #define ON_CID_ALL(cid,pfncmd,pfneds) \
