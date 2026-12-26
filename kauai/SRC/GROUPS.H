@@ -54,7 +54,7 @@ private:
 	HQ _hqData1;
 	HQ _hqData2;
 
-	bool GRPB::_FEnsureHqCb(HQ *phq, long cb, long cbMinGrow, long *pcb);
+	bool _FEnsureHqCb(HQ *phq, long cb, long cbMinGrow, long *pcb);
 
 protected:
 	long _cbMinGrow1;
