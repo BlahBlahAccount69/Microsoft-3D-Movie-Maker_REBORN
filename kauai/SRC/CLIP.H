@@ -44,7 +44,7 @@ protected:
 	void _EnsureDoc();
 	void _ExportCur(void);
 	void _ImportCur(void);
-	bool CLIP::_FImportFormat(long clfm, void *pv = pvNil, long cb = 0,
+	bool _FImportFormat(long clfm, void *pv = pvNil, long cb = 0,
 		PDOCB *ppdocb = pvNil, bool *pfDelay = pvNil);
 
 public:
