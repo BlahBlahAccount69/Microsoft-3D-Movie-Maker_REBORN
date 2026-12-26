@@ -22,9 +22,9 @@ jobs:
         shell: pwsh
         run: |
           $payload = "dist/3DMM-Reborn"
-          $mainExe = Join-Path $payload "utest.exe"
+          $mainExe = Join-Path $payload "3dmovie.exe"
           if (-not (Test-Path -LiteralPath $mainExe -PathType Leaf)) {
-            throw "A complete application build is not available. Expected $mainExe. The renderer-only build is not a distributable app."
+            throw "A complete 3D Movie Maker application build is not available. Expected $mainExe. The renderer-only build is not a distributable app."
           }
 
       - name: Install packaging compiler on build runner
@@ -34,9 +34,9 @@ jobs:
       - name: Build setup executable
         shell: pwsh
         run: |
-          .\installer\build-installer.ps1 `
+          .\\installer\\build-installer.ps1 `
             -PayloadDirectory "dist/3DMM-Reborn" `
-            -MainExecutable "utest.exe" `
+            -MainExecutable "3dmovie.exe" `
             -Version "${{ inputs.version }}"
 
       - name: Upload finished installer
