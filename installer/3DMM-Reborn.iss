@@ -5,7 +5,7 @@
   #define PayloadDir "..\\dist\\3DMM-Reborn"
 #endif
 #ifndef MainExe
-  #define MainExe "utest.exe"
+  #define MainExe "3dmovie.exe"
 #endif
 
 [Setup]
