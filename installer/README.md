@@ -3,7 +3,24 @@
 This folder contains the installer definition and the maintainer-side packaging
 script for **3DMM-Reborn-Setup-<version>.exe**.
 
-## What players get
+## What players see
+
+The setup wizard keeps technical build details hidden. Players never select
+or browse for `utest.exe`; that executable is configured internally by the
+maintainer when the package is built.
+
+The normal installation flow is:
+
+1. Welcome to 3DMM Reborn.
+2. Choose the installation folder (defaults to Program Files).
+3. Ready to install.
+4. Installing, with progress.
+5. Finished, with an optional **Launch 3DMM Reborn** checkbox.
+
+Setup automatically creates Start Menu and desktop shortcuts. There is no
+executable picker and no optional shortcut-selection task.
+
+## What players need
 
 Players should only ever need to download and run the finished
 `3DMM-Reborn-Setup.exe`. They do **not** need PowerShell, Inno Setup, a
@@ -36,11 +53,14 @@ included.
 The packaging script can then be run by a maintainer:
 
 ```powershell
-.\installer\build-installer.ps1 `
-  -PayloadDirectory "C:\Build\3DMM-Reborn" `
+.\\installer\\build-installer.ps1 `
+  -PayloadDirectory "C:\\Build\\3DMM-Reborn" `
   -MainExecutable "utest.exe" `
   -Version "0.1.0"
 ```
 
-The resulting setup file is placed in `dist\installer\`. Before release,
+The `-MainExecutable` option is for the maintainer's build process only; it
+is not shown in the player-facing setup wizard.
+
+The resulting setup file is placed in `dist\\installer\\`. Before release,
 test installation, launching, uninstallation, and a clean-machine run.
