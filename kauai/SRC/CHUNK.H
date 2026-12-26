@@ -124,7 +124,7 @@ private:
 	CFL(void);
 	~CFL(void);
 
-	static ulong CFL::_GrffilFromGrfcfl(ulong grfcfl);
+	static ulong _GrffilFromGrfcfl(ulong grfcfl);
 
 	bool _FReadIndex(void);
 	bool _TValidIndex(void);
