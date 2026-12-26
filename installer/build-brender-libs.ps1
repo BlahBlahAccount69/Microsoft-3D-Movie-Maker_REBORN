@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-    [string]$SourceDirectory = (Join-Path $PSScriptRoot "..\\BREN\\UPSTREAM"),
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot "..\\elib\\WINUS")
+    [string]$SourceDirectory = (Join-Path $PSScriptRoot "..\BREN\UPSTREAM"),
+    [string]$OutputDirectory = (Join-Path $PSScriptRoot "..\elib\WINUS")
 )
 
 $ErrorActionPreference = "Stop"
@@ -39,7 +39,7 @@ foreach ($part in @("FW", "ZB", "FMT")) {
 
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 foreach ($library in @("brfwmxr.lib", "brzbmxr.lib", "brfmmxr.lib")) {
-    $built = Join-Path $source ("lib\\" + $library)
+    $built = Join-Path (Join-Path $source "lib") $library
     if (-not (Test-Path -LiteralPath $built -PathType Leaf)) {
         throw "Expected BRender output was not produced: $built"
     }
