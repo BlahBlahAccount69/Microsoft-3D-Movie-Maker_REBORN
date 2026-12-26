@@ -1,6 +1,17 @@
 name: Build and package 3D Movie Maker
 
 on:
+  push:
+    paths:
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "cmake/**"
+      - "elib/**"
+      - "kauai/elib/**"
+      - "kauai/SRC/STUB.CPP"
+      - "audioman/**"
+      - "installer/**"
+      - ".github/workflows/package-installer.yml"
   workflow_dispatch:
     inputs:
       version:
@@ -48,12 +59,12 @@ jobs:
 
       - name: Build setup executable
         shell: pwsh
-        run: .\installer\build-installer.ps1 -PayloadDirectory "dist/3DMM-Reborn" -MainExecutable "3dmovie.exe" -Version "${{ inputs.version }}"
+        run: .\installer\build-installer.ps1 -PayloadDirectory "dist/3DMM-Reborn" -MainExecutable "3dmovie.exe" -Version "${{ inputs.version || '0.1.0' }}"
 
       - name: Upload finished installer
         uses: actions/upload-artifact@v4
         with:
-          name: 3DMM-Reborn-Setup-${{ inputs.version }}
-          path: dist/installer/3DMM-Reborn-Setup-${{ inputs.version }}.exe
+          name: 3DMM-Reborn-Setup-${{ inputs.version || '0.1.0' }}
+          path: dist/installer/3DMM-Reborn-Setup-${{ inputs.version || '0.1.0' }}.exe
           if-no-files-found: error
           retention-days: 30
