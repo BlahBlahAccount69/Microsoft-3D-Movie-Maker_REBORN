@@ -2,7 +2,7 @@
   #define AppVersion "0.1.0"
 #endif
 #ifndef PayloadDir
-  #define PayloadDir "..\dist\3DMM-Reborn"
+  #define PayloadDir "..\dist\3D-Movie-Maker"
 #endif
 #ifndef MainExe
   #define MainExe "3dmovie.exe"
@@ -34,8 +34,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\3DMM Reborn"; Filename: "{app}\{#MainExe}"
-Name: "{autodesktop}\3DMM Reborn"; Filename: "{app}\{#MainExe}"
+Name: "{group}\3D Movie Maker"; Filename: "{app}\{#MainExe}"
+Name: "{autodesktop}\3D Movie Maker"; Filename: "{app}\{#MainExe}"
 
 [Run]
 Filename: "{app}\{#MainExe}"; Description: "Launch 3D Movie Maker"; Flags: postinstall nowait skipifsilent
