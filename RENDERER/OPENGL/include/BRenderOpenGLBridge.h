@@ -54,9 +54,12 @@ private:
     void* _window = nullptr;
     void* _deviceContext = nullptr;
     void* _renderingContext = nullptr;
-    unsigned int _framebuffer = 0;
-    unsigned int _colourTexture = 0;
-    unsigned int _depthBuffer = 0;
+    unsigned int _framebuffer = 0;          // Multisampled render target.
+    unsigned int _colourTexture = 0;        // Multisampled colour attachment.
+    unsigned int _depthBuffer = 0;          // Multisampled depth attachment.
+    unsigned int _resolveFramebuffer = 0;   // Single-sample readback target.
+    unsigned int _resolvedColourTexture = 0;
+    int _samples = 0;
     int _width = 0;
     int _height = 0;
     OpenGLRenderer _renderer;
