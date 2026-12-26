@@ -7,16 +7,32 @@ option(REBORN_BUILD_BRENDER_ADAPTER "Build the adapter for the bundled BRender m
 option(REBORN_BUILD_WIN32_BRIDGE "Build the Win32 WGL scene bridge" OFF)
 set(REBORN_BRENDER_LIBRARY "" CACHE FILEPATH "Path to the built BRender library")
 
+option(REBORN_ENABLE_WARNINGS "Enable useful compiler warnings for renderer targets" ON)
+
+function(reborn_enable_warnings target)
+    if(NOT REBORN_ENABLE_WARNINGS)
+        return()
+    endif()
+
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive-)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endfunction()
+
 add_library(reborn_renderer_core
     src/RebornRenderer.cpp
     src/PaletteConversion.cpp)
 target_include_directories(reborn_renderer_core PUBLIC include)
 target_compile_features(reborn_renderer_core PUBLIC cxx_std_17)
+    reborn_enable_warnings(reborn_renderer_core)
 
 # FFmpeg-backed video container export (FFmpeg executable is supplied at runtime).
 add_library(reborn_video_export src/VideoExporter.cpp)
 target_include_directories(reborn_video_export PUBLIC include)
 target_compile_features(reborn_video_export PUBLIC cxx_std_17)
+    reborn_enable_warnings(reborn_video_export)
 
 if(REBORN_BUILD_OPENGL_BACKEND)
     find_package(OpenGL REQUIRED)
@@ -24,6 +40,7 @@ if(REBORN_BUILD_OPENGL_BACKEND)
     add_library(reborn_renderer_opengl src/OpenGLRenderer.cpp)
     target_include_directories(reborn_renderer_opengl PUBLIC include)
     target_compile_features(reborn_renderer_opengl PUBLIC cxx_std_17)
+    reborn_enable_warnings(reborn_renderer_opengl)
     target_link_libraries(reborn_renderer_opengl PUBLIC reborn_renderer_core OpenGL::GL glad::glad)
 endif()
 
@@ -32,6 +49,7 @@ if(REBORN_BUILD_BRENDER_ADAPTER)
     target_include_directories(reborn_brender_adapter
         PUBLIC include ${CMAKE_CURRENT_SOURCE_DIR}/../../BREN/INC)
     target_compile_features(reborn_brender_adapter PUBLIC cxx_std_17)
+    reborn_enable_warnings(reborn_brender_adapter)
     target_compile_definitions(reborn_brender_adapter PRIVATE BASED_FIXED=1)
     target_link_libraries(reborn_brender_adapter PUBLIC reborn_renderer_core)
     if(REBORN_BRENDER_LIBRARY)
@@ -49,6 +67,7 @@ if(REBORN_BUILD_WIN32_BRIDGE)
     add_library(reborn_brender_wgl_bridge src/BRenderOpenGLBridge.cpp)
     target_include_directories(reborn_brender_wgl_bridge PUBLIC include)
     target_compile_features(reborn_brender_wgl_bridge PUBLIC cxx_std_17)
+    reborn_enable_warnings(reborn_brender_wgl_bridge)
     target_link_libraries(reborn_brender_wgl_bridge PUBLIC reborn_renderer_opengl reborn_brender_adapter opengl32 gdi32 user32)
 endif()
 
@@ -56,5 +75,6 @@ if(REBORN_BUILD_RENDERER_TESTS)
     enable_testing()
     add_executable(reborn_renderer_tests tests/RendererTests.cpp)
     target_link_libraries(reborn_renderer_tests PRIVATE reborn_renderer_core)
+    reborn_enable_warnings(reborn_renderer_tests)
     add_test(NAME reborn_renderer_tests COMMAND reborn_renderer_tests)
 endif()
