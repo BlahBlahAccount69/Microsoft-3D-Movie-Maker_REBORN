@@ -29,3 +29,14 @@ jobs:
         run: cmake --build build/renderer --config Release
       - name: Run renderer tests
         run: ctest --test-dir build/renderer -C Release --output-on-failure
+
+  portable-core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure portable renderer core
+        run: cmake -S RENDERER/OPENGL -B build/renderer-core -DREBORN_BUILD_OPENGL_BACKEND=OFF -DREBORN_BUILD_BRENDER_ADAPTER=OFF -DREBORN_BUILD_WIN32_BRIDGE=OFF -DREBORN_BUILD_RENDERER_TESTS=ON
+      - name: Build portable renderer core
+        run: cmake --build build/renderer-core --config Release
+      - name: Run portable renderer tests
+        run: ctest --test-dir build/renderer-core --output-on-failure
