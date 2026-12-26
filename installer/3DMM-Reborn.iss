@@ -10,14 +10,14 @@
 
 [Setup]
 AppId={{A2F4C7D1-6D5B-4C80-9B41-3D4D4D000001}
-AppName=3DMM Reborn
+AppName=3D Movie Maker
 AppVersion={#AppVersion}
-AppPublisher=3DMM Reborn contributors
-DefaultDirName={autopf}\3DMM Reborn
-DefaultGroupName=3DMM Reborn
+AppPublisher=3D Movie Maker contributors
+DefaultDirName={autopf}\3D Movie Maker
+DefaultGroupName=3D Movie Maker
 UninstallDisplayIcon={app}\{#MainExe}
 OutputDir=..\dist\installer
-OutputBaseFilename=3DMM-Reborn-Setup-{#AppVersion}
+OutputBaseFilename=3DMM-Setup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -38,4 +38,4 @@ Name: "{group}\3DMM Reborn"; Filename: "{app}\{#MainExe}"
 Name: "{autodesktop}\3DMM Reborn"; Filename: "{app}\{#MainExe}"
 
 [Run]
-Filename: "{app}\{#MainExe}"; Description: "Launch 3DMM Reborn"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\{#MainExe}"; Description: "Launch 3D Movie Maker"; Flags: postinstall nowait skipifsilent

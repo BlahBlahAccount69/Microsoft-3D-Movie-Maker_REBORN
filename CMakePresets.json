@@ -6,7 +6,7 @@
       "hidden": true,
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build",
-      "installDir": "${sourceDir}/dist/3DMM-Reborn"
+      "installDir": "${sourceDir}/dist/3D-Movie-Maker"
     },
     {
       "name": "msvc:base",

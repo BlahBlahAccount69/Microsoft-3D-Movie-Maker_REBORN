@@ -38,7 +38,7 @@ $payloadForCompiler = $payload
 $mainExeForCompiler = $MainExecutable.Replace('"', '')
 $versionForCompiler = $Version.Replace('"', '')
 
-& $ISCC "/DAppVersion=$versionForCompiler" "/DPayloadDir=`"$payloadForCompiler`"" "/DMainExe=$mainExeForCompiler" (Join-Path $installerDirectory "3DMM-Reborn.iss")
+& $ISCC "/DAppVersion=$versionForCompiler" "/DPayloadDir=$payloadForCompiler" "/DMainExe=$mainExeForCompiler" (Join-Path $installerDirectory "3DMM-Reborn.iss")
 if ($LASTEXITCODE -ne 0) {
     throw "Inno Setup failed with exit code $LASTEXITCODE"
 }

@@ -51,7 +51,7 @@ jobs:
         shell: pwsh
         run: |
           cmake --install build --config Release
-          $mainExe = "dist/3DMM-Reborn/3dmovie.exe"
+          $mainExe = "dist/3D-Movie-Maker/3dmovie.exe"
           if (-not (Test-Path -LiteralPath $mainExe -PathType Leaf)) {
             throw "The application build did not produce $mainExe"
           }
@@ -62,12 +62,12 @@ jobs:
 
       - name: Build setup executable
         shell: pwsh
-        run: .\installer\build-installer.ps1 -PayloadDirectory "dist/3DMM-Reborn" -MainExecutable "3dmovie.exe" -Version "${{ inputs.version || '0.1.0' }}"
+        run: .\installer\build-installer.ps1 -PayloadDirectory "dist/3D-Movie-Maker" -MainExecutable "3dmovie.exe" -Version "${{ inputs.version || '0.1.0' }}"
 
       - name: Upload finished installer
         uses: actions/upload-artifact@v4
         with:
-          name: 3DMM-Reborn-Setup-${{ inputs.version || '0.1.0' }}
-          path: dist/installer/3DMM-Reborn-Setup-${{ inputs.version || '0.1.0' }}.exe
+          name: 3DMM-Setup-${{ inputs.version || '0.1.0' }}
+          path: dist/installer/3DMM-Setup-${{ inputs.version || '0.1.0' }}.exe
           if-no-files-found: error
           retention-days: 30
