@@ -141,7 +141,7 @@ VideoExporter::~VideoExporter() { Cancel(); }
 
 bool VideoExporter::Begin(const VideoExportSettings& settings, std::string* error) {
     if (_writing) { SetError(error, "An export is already running."); return false; }
-    if (settings.outputPath.empty() || settings.ffmpegPath.empty() ||
+    if (settings.outputPath.empty() ||
         settings.width <= 0 || settings.height <= 0 ||
         settings.framesPerSecond <= 0 || settings.framesPerSecond > 240 ||
         settings.quality < 0 || settings.quality > 63) {
