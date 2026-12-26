@@ -222,7 +222,7 @@ ulong APPB::GrfcustCur(bool fAsync)
 	AssertThis(0);
 
 	#ifdef WIN
-		short (*pfnT)(int);
+		SHORT (WINAPI *pfnT)(int);
 
 		pfnT = fAsync ? GetAsyncKeyState : GetKeyState;
 		_grfcust &= ~kgrfcustUser;
